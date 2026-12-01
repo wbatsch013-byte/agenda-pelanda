@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#3a3a3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agenda Pelanda">
+<link rel="manifest" href="manifest.json">
+<title>Agenda Pelanda 2.0</title>
+<style>
+  :root {
+    --bg: #f0f0f0; --surface: #ffffff; --border: #d0d0d0; --text: #1a1a1a;
+    --text-muted: #666666; --text-light: #999999;
+    --accent: #cc0000; --accent-hover: #aa0000; --accent-light: #fff0f0; --accent-border: #ffcccc;
+    --charcoal: #3a3a3a; --charcoal-light: #5a5a5a;
+    --success: #16a34a; --success-light: #f0fdf4; --success-border: #bbf7d0;
+    --warn: #d97706; --warn-light: #fffbeb; --warn-border: #fde68a;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header { background: var(--charcoal); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.2); gap: 10px; }
+  .logo { font-size: 15px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+  .logo small { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.25); border-radius: 4px; padding: 1px 5px; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab { padding: 6px 16px; border-radius: 6px; border: none; background: none; font-size: 14px; color: rgba(255,255,255,0.6); cursor: pointer; font-weight: 500; transition: all 0.15s; white-space: nowrap; }
+  .nav-tab:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .nav-tab.active { background: var(--accent); color: #fff; }
+  .nav-tab.admin-tab { border: 1px solid rgba(255,255,255,0.15); }
+
+  #barra-usuario { background: #2e2e2e; color: rgba(255,255,255,0.75); font-size: 12px; padding: 6px 2rem; display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+  #barra-usuario button { background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.8); border-radius: 5px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+  #banner-instalar { background: var(--charcoal); border-bottom: 2px solid var(--accent); padding: 10px 2rem; display: none; align-items: center; justify-content: space-between; gap: 12px; }
+
+  main { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-header { margin-bottom: 1.5rem; }
+  .page-header h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; color: var(--charcoal); }
+  .page-header p { font-size: 14px; color: var(--text-muted); }
+
+  .section-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); display: inline-block; }
+  .mural-empty, .empty-list { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 14px; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); }
+  .mural-dia-grupo { margin-bottom: 1.5rem; }
+  .mural-dia-label { font-size: 13px; font-weight: 600; color: var(--charcoal-light); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .mural-dia-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .card-ag { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 8px; display: flex; gap: 1rem; align-items: flex-start; }
+  .card-ag-hora { min-width: 80px; text-align: center; background: var(--accent-light); border: 1px solid var(--accent-border); border-radius: 6px; padding: 6px 8px; }
+  .card-ag-hora .h-ini { font-size: 15px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .card-ag-hora .h-fim { font-size: 11px; color: var(--accent); opacity: 0.7; margin-top: 2px; }
+  .card-ag-body { flex: 1; min-width: 0; }
+  .card-ag-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; color: var(--charcoal); }
+  .card-ag-meta { font-size: 13px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 10px; }
+  .card-ag-motivo { font-size: 13px; color: var(--text-muted); margin-top: 4px; font-style: italic; word-break: break-word; }
+  .card-ag-editado { font-size: 11px; color: var(--text-light); margin-top: 4px; }
+
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 700; color: var(--charcoal-light); text-transform: uppercase; letter-spacing: 0.05em; }
+  input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text); background: #fafafa; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(204,0,0,0.1); background: #fff; }
+  input[readonly] { background: #f5f5f5; color: var(--text-muted); }
+  textarea { resize: vertical; min-height: 80px; }
+  .hint { font-size: 12px; color: var(--text-muted); }
+
+  .btn { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; font-family: inherit; }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; margin-top: 4px; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-sec { background: #f0f0f0; color: var(--charcoal-light); border: 1px solid var(--border); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 6px; border: none; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .btn-edit { background: #f0f0f0; color: var(--charcoal); border: 1px solid var(--border); }
+  .btn-edit:hover { background: #e0e0e0; }
+  .btn-ok { background: var(--success-light); color: var(--success); border: 1px solid var(--success-border); }
+  .btn-del { background: var(--accent-light); color: var(--accent); border: 1px solid var(--accent-border); }
+  .btn-del:hover { background: #ffd0d0; }
+  .btn-cancel { background: #f0f0f0; color: var(--charcoal-light); border: 1px solid var(--border); padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-wpp { background: #25D366; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-dark { background: var(--charcoal); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-confirm-del { background: var(--accent); color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-logout { background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 6px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+
+  .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-top: 10px; display: none; }
+  .alert-danger { background: var(--accent-light); border: 1px solid var(--accent-border); color: var(--accent); }
+  .alert-success { background: var(--success-light); border: 1px solid var(--success-border); color: var(--success); }
+  .alert-warn { background: var(--warn-light); border: 1px solid var(--warn-border); color: var(--warn); }
+  .info-box { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--border); color: var(--charcoal-light); }
+  .info-box.warn { background: var(--warn-light); border-color: var(--warn-border); color: var(--warn); }
+
+  .timeline-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+  .timeline-title { font-size: 12px; font-weight: 700; color: var(--charcoal-light); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+  .timeline-legenda { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+  .timeline-legenda span { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 3px; }
+  .leg-livre { background: #dcfce7; border: 1px solid #86efac; }
+  .leg-ocupado { background: #fee2e2; border: 1px solid #fca5a5; }
+  .leg-almoco { background: #f0f0f0; border: 1px solid #d0d0d0; }
+  .timeline-bar { display: flex; height: 36px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 6px; }
+  .tl-seg { height: 100%; }
+  .tl-seg.livre { background: #dcfce7; cursor: pointer; }
+  .tl-seg.livre:hover { background: #bbf7d0; }
+  .tl-seg.ocupado { background: #fee2e2; cursor: not-allowed; }
+  .tl-seg.almoco { background: #f0f0f0; cursor: not-allowed; }
+  .tl-seg.selecionado { background: #ffd0d0; outline: 2px solid var(--accent); }
+  .timeline-labels { display: flex; justify-content: space-between; padding: 0 2px; }
+  .timeline-labels span { font-size: 11px; color: var(--text-muted); }
+  .slots-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .slot-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--success-border); background: var(--success-light); color: var(--success); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .slot-btn.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: var(--radius); padding: 1rem 1.25rem; }
+  .stat-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--charcoal); line-height: 1.1; }
+  .stat-value.sm { font-size: 15px; padding-top: 4px; }
+  .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  .ger-tabs, .uno-tabs { display: flex; gap: 4px; margin-bottom: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px; width: fit-content; max-width: 100%; overflow-x: auto; }
+  .ger-tab, .uno-tab { padding: 7px 16px; border-radius: 6px; border: none; background: none; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted); white-space: nowrap; }
+  .ger-tab.active, .uno-tab.active { background: var(--charcoal); color: #fff; }
+
+  .card-ger { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .card-ger.passado { border-left-color: #ccc; opacity: 0.75; }
+  .card-ger.uno { border-left-color: var(--charcoal); }
+  .card-ger.uno.ok { border-left-color: var(--success); }
+  .card-ger.uno.pend { border-left-color: var(--warn); }
+  .card-ger.uno.em-uso { border-left-color: var(--accent); }
+  .card-ger > div:first-child { min-width: 0; }
+  .card-ger-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--charcoal); }
+  .card-ger-meta { font-size: 12px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 3px; }
+  .card-ger-motivo { font-size: 12px; color: var(--text-muted); font-style: italic; word-break: break-word; }
+  .card-ger-editado { font-size: 11px; color: var(--text-light); margin-top: 3px; }
+  .card-ger-status { font-size: 12px; font-weight: 600; margin-top: 4px; }
+  .card-ger-btns { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 10px; margin-left: 6px; font-weight: 600; }
+  .tag-uso { background: var(--accent); color: #fff; }
+  .tag-cinza { background: #f0f0f0; color: #888; }
+  .tag-warn { background: var(--warn-light); color: var(--warn); border: 1px solid var(--warn-border); }
+
+  .status-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 20px; font-size: 14px; font-weight: 700; margin-bottom: 1.5rem; }
+  .status-disponivel { background: #f0fdf4; color: #16a34a; border: 2px solid #bbf7d0; }
+  .status-em-uso { background: var(--accent-light); color: var(--accent); border: 2px solid var(--accent-border); }
+  .status-atraso { background: var(--warn-light); color: var(--warn); border: 2px solid var(--warn-border); }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; animation: pulse 1.5s infinite; flex-shrink: 0; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .aviso-expediente { background: var(--warn-light); border: 1px solid var(--warn-border); color: var(--warn); font-size: 13px; padding: 8px 12px; border-radius: 8px; margin-top: 8px; display: none; }
+
+  .fila-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--warn); border-radius: var(--radius); padding: 0.9rem 1.25rem; margin-bottom: 8px; }
+  .fila-card.primeiro { border-left-color: var(--success); box-shadow: 0 0 0 2px var(--success-border); }
+  .fila-card.travado { opacity: 0.65; border-left-color: #ccc; }
+  .fila-pos { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 3px; }
+
+  .login-wrap { max-width: 380px; margin: 4rem auto; }
+  .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; }
+  .login-card h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; color: var(--charcoal); }
+  .login-card p { font-size: 14px; color: var(--text-muted); margin-bottom: 1.5rem; }
+  .login-error { background: var(--accent-light); border: 1px solid var(--accent-border); color: var(--accent); font-size: 13px; padding: 8px 12px; border-radius: 8px; margin-top: 10px; display: none; }
+  .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; gap: 10px; }
+  .admin-header h1 { font-size: 22px; font-weight: 700; color: var(--charcoal); }
+  .filtro-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 1.25rem; }
+  .filtro-bar input, .filtro-bar select { width: auto; padding: 7px 10px; font-size: 13px; }
+  .filtro-bar label { font-size: 11px; }
+  .adm-bloco { margin-bottom: 2rem; }
+  .tabela { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .tabela th { background: var(--charcoal); color: #fff; text-align: left; padding: 8px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .tabela td { padding: 8px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
+  .tabela-wrap { overflow-x: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 4px 6px 4px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+  .chip button { background: none; border: none; color: var(--text-light); cursor: pointer; font-size: 13px; padding: 0 4px; }
+  .chip button:hover { color: var(--accent); }
+  .log-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--charcoal); border-radius: var(--radius); padding: 0.8rem 1.1rem; margin-bottom: 8px; }
+  .log-card.remover, .log-card.excluir { border-left-color: var(--accent); }
+  .log-card.restaurar, .log-card.checkout, .log-card.criar { border-left-color: var(--success); }
+  .log-card.nao_utilizado, .log-card.corrigir_km, .log-card.editar { border-left-color: var(--warn); }
+  .log-title { font-size: 13px; font-weight: 700; color: var(--charcoal); margin-bottom: 3px; }
+  .log-meta { font-size: 12px; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 10px; }
+  .log-card details { margin-top: 6px; font-size: 12px; color: var(--charcoal-light); }
+  .log-card summary { cursor: pointer; color: var(--text-muted); }
+  .log-diff { margin-top: 4px; line-height: 1.6; word-break: break-word; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 14px; padding: 1.75rem; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .modal.sm { max-width: 420px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+  .modal-header h3 { font-size: 17px; font-weight: 700; color: var(--charcoal); }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); }
+  .modal-footer { display: flex; gap: 10px; margin-top: 1.25rem; justify-content: flex-end; flex-wrap: wrap; }
+  .modal-footer .btn-primary { margin-top: 0; width: auto; }
+
+  @media (max-width: 700px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .nav-tab { padding: 6px 9px; font-size: 12px; }
+    .logo small { display: none; }
+    header, #barra-usuario { padding-left: 1rem; padding-right: 1rem; }
+    main { padding: 1.5rem 1rem; }
+    .card-ger { flex-direction: column; }
+    .card-ger-btns { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-dot"></div>Agenda Pelanda <small>2.0</small></div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-page="sala">🏢 Sala</button>
+    <button class="nav-tab" data-page="uno">🚗 Uno</button>
+    <button class="nav-tab admin-tab" data-page="admin" id="nav-admin">Admin</button>
+  </nav>
+</header>
+<div id="barra-usuario"><span id="usuario-txt">Conectando…</span><button id="usuario-btn" style="display:none"></button></div>
+
+<div id="banner-instalar">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div style="width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px">📅</div>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:#fff">Adicionar à tela inicial</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.6)">Acesse a agenda como um app</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button id="btn-instalar" style="background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer">Instalar</button>
+    <button id="btn-instalar-nao" style="background:none;border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.6);padding:7px 12px;border-radius:6px;font-size:13px;cursor:pointer">Agora não</button>
+  </div>
+</div>
+
+<datalist id="dl-colab"></datalist>
+
+<main>
+
+  <!-- ==================== SALA ==================== -->
+  <div class="page active" id="page-sala">
+    <div class="page-header"><h1>🏢 Sala de Reunião</h1><p>Agendamento e gerenciamento da sala de reunião</p></div>
+    <div class="uno-tabs" id="sala-tabs">
+      <button class="uno-tab active" data-sala-tab="mural">Mural</button>
+      <button class="uno-tab" data-sala-tab="agendar">Agendar</button>
+      <button class="uno-tab" data-sala-tab="gerenciar">Gerenciar</button>
+    </div>
+
+    <div id="sala-mural">
+      <div class="section-label" id="label-hoje">Hoje</div>
+      <div id="mural-hoje-lista" style="margin-top:12px;margin-bottom:1.5rem"></div>
+      <div id="mural-proximos"></div>
+    </div>
+
+    <div id="sala-agendar" style="display:none">
+      <div class="timeline-card">
+        <div class="timeline-title">Disponibilidade do dia</div>
+        <div class="timeline-legenda">
+          <span><span class="leg-dot leg-livre"></span> Livre</span>
+          <span><span class="leg-dot leg-ocupado"></span> Ocupado</span>
+          <span><span class="leg-dot leg-almoco"></span> Almoço (12:00–13:00)</span>
+        </div>
+        <div class="timeline-bar" id="timeline-bar"></div>
+        <div class="timeline-labels"><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span><span>17:48</span></div>
+        <div class="slots-lista" id="slots-livres"></div>
+      </div>
+      <div class="form-card">
+        <div class="form-grid">
+          <div class="form-group"><label>Data</label><input type="date" id="f-data"></div>
+          <div class="form-group"><label>Horário de início</label><input type="time" id="f-hora"></div>
+          <div class="form-group"><label>Duração</label>
+            <select id="f-duracao">
+              <option value="30">30 minutos</option><option value="60" selected>1 hora</option>
+              <option value="90">1h30</option><option value="120">2 horas</option>
+              <option value="180">3 horas</option><option value="240">4 horas</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Responsável</label><input type="text" id="f-resp" list="dl-colab" placeholder="Nome completo" autocomplete="off"></div>
+          <div class="form-group full"><label>Participantes</label><input type="text" id="f-part" placeholder="Ex: Ana, Carlos, Mariana" maxlength="500"></div>
+          <div class="form-group full"><label>Motivo / pauta</label><textarea id="f-motivo" placeholder="Descreva o motivo da reunião" maxlength="1000"></textarea></div>
+          <div class="form-group"><label>Recorrência</label>
+            <select id="f-recorrencia">
+              <option value="nenhuma">Sem recorrência</option>
+              <option value="semanal">Semanal (repetir toda semana)</option>
+              <option value="mensal">Mensal (repetir todo mês)</option>
+            </select>
+          </div>
+          <div class="form-group" id="f-recorrencia-ate-wrap" style="display:none">
+            <label>Repetir até</label>
+            <input type="month" id="f-recorrencia-ate">
+          </div>
+        </div>
+        <div class="alert alert-danger" id="alerta-conflito">⚠️ Conflito de horário! Já existe um agendamento nesse período.</div>
+        <div class="alert alert-success" id="alerta-ok">✓ Sala agendada com sucesso!</div>
+        <button class="btn btn-primary" id="btn-agendar">Confirmar agendamento</button>
+      </div>
+    </div>
+
+    <div id="sala-gerenciar" style="display:none">
+      <div class="ger-tabs" id="ger-tabs">
+        <button class="ger-tab active" data-ger-tab="proximos">Próximos</button>
+        <button class="ger-tab" data-ger-tab="passados">Histórico</button>
+        <button class="ger-tab" data-ger-tab="todos">Todos</button>
+      </div>
+      <div id="ger-lista"></div>
+    </div>
+  </div>
+
+  <!-- ==================== UNO ==================== -->
+  <div class="page" id="page-uno">
+    <div class="page-header"><h1>🚗 Uno — Agendamento</h1><p>Gerencie o uso do carro da empresa</p></div>
+    <div id="uno-status-badge"></div>
+    <div class="uno-tabs" id="uno-tabs">
+      <button class="uno-tab active" data-uno-tab="mural">Mural</button>
+      <button class="uno-tab" data-uno-tab="agendar">Agendar</button>
+      <button class="uno-tab" data-uno-tab="checkout">Checkout km</button>
+    </div>
+
+    <div id="uno-mural">
+      <div class="section-label" id="uno-label-hoje">Hoje</div>
+      <div id="uno-hoje-lista" style="margin-top:12px;margin-bottom:1.5rem"></div>
+      <div id="uno-proximos"></div>
+    </div>
+
+    <div id="uno-agendar" style="display:none">
+      <div class="form-card">
+        <div class="form-grid">
+          <div class="form-group"><label>Data</label><input type="date" id="u-data"></div>
+          <div class="form-group"><label>Horário de saída</label><input type="time" id="u-saida"></div>
+          <div class="form-group"><label>Horário estimado de retorno</label><input type="time" id="u-retorno"></div>
+          <div class="form-group"><label>Responsável</label><input type="text" id="u-resp" list="dl-colab" placeholder="Nome completo" autocomplete="off"></div>
+          <div class="form-group full"><label>Destino / motivo do uso</label><textarea id="u-motivo" placeholder="Para onde vai e qual o motivo" maxlength="1000"></textarea></div>
+        </div>
+        <div class="aviso-expediente" id="u-aviso-exp">⚠️ Retorno previsto fora do horário de expediente (após 17:48). Procure retornar dentro do horário sempre que possível.</div>
+        <div class="alert alert-danger" id="u-alerta-conflito">⚠️ Conflito! O carro já está reservado nesse período.</div>
+        <div class="alert alert-success" id="u-alerta-ok">✓ Carro agendado com sucesso!</div>
+        <button class="btn btn-primary" id="btn-agendar-uno">Confirmar agendamento</button>
+      </div>
+    </div>
+
+    <div id="uno-checkout" style="display:none">
+      <div class="page-header" style="margin-bottom:1rem">
+        <h1 style="font-size:17px">Registrar km de retorno</h1>
+        <p>Os checkouts são feitos em ordem: só o uso mais antigo pendente fica liberado.</p>
+      </div>
+      <div id="ck-info"></div>
+      <div id="ck-fila"></div>
+      <div id="ck-form" class="form-card" style="display:none;margin-top:1rem">
+        <div class="form-grid">
+          <div class="form-group full"><label>Agendamento</label><input type="text" id="ck-ag" readonly></div>
+          <div class="form-group"><label>Km ao sair</label><input type="number" id="ck-saida" min="0" inputmode="numeric"><span class="hint" id="ck-saida-hint"></span></div>
+          <div class="form-group"><label>Km ao chegar</label><input type="number" id="ck-chegada" min="0" inputmode="numeric" placeholder="Km do painel na chegada"></div>
+          <div class="form-group full" id="ck-total-wrap" style="display:none"><label>Km percorrida neste uso</label><input type="text" id="ck-total" readonly style="background:#f0fdf4;color:#16a34a;font-weight:700;font-size:16px"></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="ck-salvar" style="flex:1;margin-top:0">Registrar km</button>
+          <button class="btn btn-sec" id="ck-nao" style="flex:1">Não utilizei o carro</button>
+        </div>
+      </div>
+      <div class="alert alert-success" id="ck-ok">✓ Km registrada com sucesso!</div>
+      <div class="alert alert-warn" id="ck-cancel-ok">✓ Agendamento marcado como não utilizado.</div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN ==================== -->
+  <div class="page" id="page-admin">
+    <div id="admin-login">
+      <div class="login-wrap">
+        <div class="login-card">
+          <h2>Acesso administrativo</h2>
+          <p>Entre com suas credenciais para acessar o painel admin.</p>
+          <div class="form-group" style="margin-bottom:12px"><label>E-mail</label><input type="email" id="login-email" placeholder="seu@email.com" autocomplete="username"></div>
+          <div class="form-group"><label>Senha</label><input type="password" id="login-senha" placeholder="••••••••" autocomplete="current-password"></div>
+          <div class="login-error" id="login-error"></div>
+          <button class="btn btn-primary" id="btn-login" style="margin-top:16px">Entrar</button>
+        </div>
+      </div>
+    </div>
+    <div id="admin-painel" style="display:none">
+      <div class="admin-header">
+        <div><h1>Painel administrativo</h1><p style="font-size:14px;color:var(--text-muted)" id="admin-email-label"></p></div>
+        <button class="btn-logout" id="btn-logout">Sair</button>
+      </div>
+      <div class="ger-tabs" id="adm-tabs">
+        <button class="ger-tab active" data-adm-tab="geral">Visão geral</button>
+        <button class="ger-tab" data-adm-tab="registros">Registros</button>
+        <button class="ger-tab" data-adm-tab="lixeira">Lixeira</button>
+        <button class="ger-tab" data-adm-tab="logs">Logs</button>
+        <button class="ger-tab" data-adm-tab="pessoas">Pessoas e aparelhos</button>
+        <button class="ger-tab" data-adm-tab="config">Configuração</button>
+      </div>
+      <div class="filtro-bar" id="adm-filtro">
+        <label>De</label><input type="date" id="adm-ini">
+        <label>Até</label><input type="date" id="adm-fim">
+        <button class="btn-sm btn-edit" id="adm-mes">Mês atual</button>
+        <span class="hint" id="adm-periodo-txt"></span>
+      </div>
+      <div id="adm-conteudo"></div>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL IDENTIFICAÇÃO -->
+<div class="modal-overlay" id="modal-ident" style="z-index:150">
+  <div class="modal sm">
+    <div class="modal-header"><h3 id="id-titulo">Quem é você?</h3><button class="modal-close" id="id-fechar">✕</button></div>
+    <p id="id-texto" style="font-size:14px;color:var(--text-muted);line-height:1.5;margin-bottom:1rem">Na primeira vez, este aparelho fica vinculado ao seu nome. Nas próximas vezes ele já virá preenchido.</p>
+    <div class="form-group"><label>Seu nome completo</label><input type="text" id="id-nome" list="dl-colab" placeholder="Comece a digitar e escolha na lista" autocomplete="off"></div>
+    <div class="alert alert-danger" id="id-erro"></div>
+    <div class="modal-footer"><button class="btn btn-primary" id="id-ok">Confirmar</button></div>
+  </div>
+</div>
+
+<!-- MODAL AVISO -->
+<div class="modal-overlay" id="modal-aviso" style="z-index:300">
+  <div class="modal sm">
+    <div class="modal-header"><h3 id="aviso-titulo">Aviso</h3><button class="modal-close" data-fechar="modal-aviso">✕</button></div>
+    <div id="aviso-msg" style="font-size:14px;color:var(--text-muted);line-height:1.5;margin-bottom:1rem"></div>
+    <div class="modal-footer"><button class="btn btn-primary" data-fechar="modal-aviso">Entendido</button></div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR -->
+<div class="modal-overlay" id="modal-confirm" style="z-index:200">
+  <div class="modal sm">
+    <div class="modal-header"><h3 id="cf-titulo">Confirmar</h3><button class="modal-close" id="cf-x">✕</button></div>
+    <p id="cf-msg" style="font-size:14px;color:var(--text-muted);margin-bottom:1rem;line-height:1.5"></p>
+    <div class="form-group" id="cf-motivo-wrap" style="display:none"><label id="cf-motivo-label">Motivo</label><textarea id="cf-motivo" maxlength="500" style="min-height:60px"></textarea></div>
+    <div class="modal-footer"><button class="btn-cancel" id="cf-cancel">Voltar</button><button class="btn-confirm-del" id="cf-ok">Confirmar</button></div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR SALA -->
+<div class="modal-overlay" id="modal-editar">
+  <div class="modal">
+    <div class="modal-header"><h3>Editar agendamento — Sala</h3><button class="modal-close" data-fechar="modal-editar">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Data</label><input type="date" id="m-data"></div>
+      <div class="form-group"><label>Horário</label><input type="time" id="m-hora"></div>
+      <div class="form-group"><label>Duração</label>
+        <select id="m-duracao">
+          <option value="30">30 minutos</option><option value="60">1 hora</option>
+          <option value="90">1h30</option><option value="120">2 horas</option>
+          <option value="180">3 horas</option><option value="240">4 horas</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Responsável</label><input type="text" id="m-resp" list="dl-colab" autocomplete="off"></div>
+      <div class="form-group full"><label>Participantes</label><input type="text" id="m-part" maxlength="500"></div>
+      <div class="form-group full"><label>Motivo / pauta</label><textarea id="m-motivo" maxlength="1000"></textarea></div>
+    </div>
+    <p class="hint" style="margin-top:10px" id="m-autor"></p>
+    <div class="modal-footer"><button class="btn-cancel" data-fechar="modal-editar">Cancelar</button><button class="btn btn-primary" id="btn-salvar-edicao">Salvar alterações</button></div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR UNO -->
+<div class="modal-overlay" id="modal-editar-uno">
+  <div class="modal">
+    <div class="modal-header"><h3>Editar agendamento — Uno</h3><button class="modal-close" data-fechar="modal-editar-uno">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Data</label><input type="date" id="mu-data"></div>
+      <div class="form-group"><label>Horário de saída</label><input type="time" id="mu-saida"></div>
+      <div class="form-group"><label>Horário de retorno</label><input type="time" id="mu-retorno"></div>
+      <div class="form-group"><label>Responsável</label><input type="text" id="mu-resp" list="dl-colab" autocomplete="off"></div>
+      <div class="form-group full"><label>Destino / motivo</label><textarea id="mu-motivo" maxlength="1000"></textarea></div>
+    </div>
+    <p class="hint" style="margin-top:10px" id="mu-autor"></p>
+    <div class="modal-footer"><button class="btn-cancel" data-fechar="modal-editar-uno">Cancelar</button><button class="btn btn-primary" id="btn-salvar-edicao-uno">Salvar alterações</button></div>
+  </div>
+</div>
+
+<!-- MODAL CORRIGIR KM (ADMIN) -->
+<div class="modal-overlay" id="modal-km">
+  <div class="modal sm">
+    <div class="modal-header"><h3>Corrigir km — Uno</h3><button class="modal-close" data-fechar="modal-km">✕</button></div>
+    <p id="km-desc" style="font-size:13px;color:var(--text-muted);margin-bottom:12px"></p>
+    <div class="form-grid">
+      <div class="form-group"><label>Km ao sair</label><input type="number" id="km-saida" min="0"></div>
+      <div class="form-group"><label>Km ao chegar</label><input type="number" id="km-chegada" min="0"></div>
+      <div class="form-group full"><label>Motivo da correção</label><input type="text" id="km-motivo" maxlength="300" placeholder="Ex: erro de digitação"></div>
+    </div>
+    <div class="modal-footer"><button class="btn-cancel" data-fechar="modal-km">Cancelar</button><button class="btn btn-primary" id="btn-salvar-km">Salvar correção</button></div>
+  </div>
+</div>
+
+<!-- MODAL TEXTO (cópia manual) -->
+<div class="modal-overlay" id="modal-texto">
+  <div class="modal">
+    <div class="modal-header"><h3>Copie o texto</h3><button class="modal-close" data-fechar="modal-texto">✕</button></div>
+    <p class="hint" style="margin-bottom:8px">Não foi possível copiar automaticamente. Selecione o texto abaixo e copie.</p>
+    <textarea id="texto-copia" style="min-height:260px;font-size:12px" readonly></textarea>
+    <div class="modal-footer"><button class="btn btn-primary" data-fechar="modal-texto">Fechar</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-firestore.js";
+import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-auth.js";
+import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/11.9.0/firebase-app-check.js";
+
+// ============================================================
+// CONFIGURAÇÃO
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyBpFsrOZXBA2Hg1hLWDonEE_vxhvg2_dgo",
+  authDomain: "agenda-sala-de-reuniao-pelanda.firebaseapp.com",
+  projectId: "agenda-sala-de-reuniao-pelanda",
+  storageBucket: "agenda-sala-de-reuniao-pelanda.firebasestorage.app",
+  messagingSenderId: "315715139914",
+  appId: "1:315715139914:web:30e294da8ca0e1a58029b3"
+};
+// Chave do site reCAPTCHA v3 para o App Check (ver guia de publicação, etapa 7).
+// Enquanto estiver vazia, o App Check fica desligado.
+const RECAPTCHA_SITE_KEY = "";
+
+const VERSAO = "2.0";
+const CORTE = "2026-12-01"; // início do sistema 2.0: fila de checkout conta a partir desta data
+const COLAB_PADRAO = [
+  "Anderson Rabistek","Anna Carolini Heberle","Daniele Soares","Eduardo da Silva","Erica da Maia",
+  "Evelin Kauane","Felipe Pazio","Fernanda Frogel","Francielle Hericks","Gabriele Maria",
+  "Guilherme Pelanda","Gustavo Gonçalves","Heloysa Souza","Jéssica Sadzinski","Kasiane Aguiar",
+  "Kathleen Oliveira","Kauani Veloso","Kettlyn dos Santos","Leticia Zepson","Marcos de Oliveira",
+  "Maria Lucélia Pelanda","Paulana Borowski","Rhubyanara Wozhiak","Thiago da Silva","Wellington Lopes",
+  "Winicius Batsch"
+];
+// Nomes do histórico (antes do 2.0) → nome oficial, só para relatórios
+const ALIAS_HIST = {
+  "jessicw": "Jéssica Sadzinski",
+  "rhubya": "Rhubyanara Wozhiak",
+  "gabriel": "Gabriel (ex-colaborador)"
+};
+
+const INI_DIA = 8*60, FIM_DIA = 17*60+48, INI_ALM = 12*60, FIM_ALM = 13*60, TOTAL = FIM_DIA-INI_DIA;
+const DURACOES = ["30","60","90","120","180","240"];
+
+const app = initializeApp(firebaseConfig);
+if (RECAPTCHA_SITE_KEY) {
+  try { initializeAppCheck(app, { provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true }); }
+  catch (e) { console.error("App Check:", e); }
+}
+const db = getFirestore(app);
+const auth = getAuth(app);
+const colSalas = collection(db, "salas");
+const colUno = collection(db, "uno");
+const colLogs = collection(db, "logs");
+
+// ============================================================
+// ESTADO
+// ============================================================
+let salas = [], unos = [];
+let cfgColab = null, cfgFrota = null, cfgFrotaCarregada = false;
+let logs = [], logsLegado = [], dispositivos = [];
+let usuario = null, ehAdmin = false, adminNome = "";
+let meuDisp = null, dispCarregado = false;
+let nomeSessao = ssGet("agenda_nome_sessao") || "";
+let listenersBase = false, unsubsAdmin = [];
+let gerTab = "proximos", admTab = "geral";
+let editandoId = null, editandoUnoId = null, corrigindoKmId = null;
+let ckFormId = null;
+let identResolver = null;
+let filtroLog = { tipo: "todos", acao: "todas", pessoa: "", qtd: 100 };
+
+// ============================================================
+// HELPERS
+// ============================================================
+const $ = id => document.getElementById(id);
+function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+function toMin(h) { if (!h) return 0; const [a, b] = String(h).split(":").map(Number); return a*60 + b; }
+function minToHora(m) { return String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0"); }
+function fimHora(h, d) { return minToHora(toMin(h) + parseInt(d)); }
+function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function parseYmd(s) { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m-1, d); }
+function hoje() { return ymd(new Date()); }
+function agoraMin() { const d = new Date(); return d.getHours()*60 + d.getMinutes(); }
+function fmtData(s) { if (!s) return ""; const [y, m, d] = String(s).split("-"); return d + "/" + m + "/" + y; }
+function fmtDataCurta(s) { if (!s) return ""; const [, m, d] = String(s).split("-"); return d + "/" + m; }
+function nomeDia(s) { return ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][parseYmd(s).getDay()]; }
+function isFDS(s) { const g = parseYmd(s).getDay(); return g === 0 || g === 6; }
+function fmtDataHora(d) { return String(d.getDate()).padStart(2,"0") + "/" + String(d.getMonth()+1).padStart(2,"0") + "/" + d.getFullYear() + " às " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+function fmtAgora() { return fmtDataHora(new Date()); }
+function tsToDate(v) { if (!v) return null; if (typeof v.toDate === "function") return v.toDate(); const d = new Date(v); return isNaN(d) ? null : d; }
+function fmtTs(v) { const d = tsToDate(v); if (d) return fmtDataHora(d); return typeof v === "string" ? v : "—"; }
+function fmtKm(n) { return Number(n || 0).toLocaleString("pt-BR"); }
+function fmtHoras(min) { return Math.floor(min/60) + "h" + (min%60 ? String(min%60).padStart(2,"0") + "m" : ""); }
+function mesAtualPeriodo() { const d = new Date(); return { ini: ymd(new Date(d.getFullYear(), d.getMonth(), 1)), fim: ymd(new Date(d.getFullYear(), d.getMonth()+1, 0)) }; }
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+function semId(a) { const o = { ...a }; delete o.id; return o; }
+
+// ---------- nomes ----------
+function colaboradores() {
+  const base = (cfgColab && Array.isArray(cfgColab.nomes) && cfgColab.nomes.length) ? cfgColab.nomes : COLAB_PADRAO;
+  return base.slice().sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+function oficialEstrito(txt) { const k = norm(txt); if (!k) return null; return colaboradores().find(n => norm(n) === k) || null; }
+// Nome para relatórios: unifica variações do histórico
+function nomeExib(txt) {
+  if (!txt) return "—";
+  const o = oficialEstrito(txt); if (o) return o;
+  const k = norm(txt);
+  if (ALIAS_HIST[k]) return ALIAS_HIST[k];
+  if (!k.includes(" ") && !k.includes(",") && !k.includes("/")) {
+    const m = colaboradores().filter(n => norm(n).split(" ")[0] === k);
+    if (m.length === 1) return m[0];
+  }
+  return txt;
+}
+function preencherDatalist() { $("dl-colab").innerHTML = colaboradores().map(n => '<option value="' + esc(n) + '"></option>').join(""); }
+function lerNome(inputId, rotulo) {
+  const v = $(inputId).value.trim();
+  const o = oficialEstrito(v);
+  if (!o) { aviso("Nome não encontrado", rotulo + ': "' + v + '" não está na lista de colaboradores. Escolha o nome completo nas sugestões.'); return null; }
+  $(inputId).value = o; return o;
+}
+
+// ---------- modais ----------
+function abrirModal(id) { $(id).classList.add("open"); }
+function fecharModal(id) {
+  $(id).classList.remove("open");
+  if (id === "modal-editar") editandoId = null;
+  if (id === "modal-editar-uno") editandoUnoId = null;
+  if (id === "modal-km") corrigindoKmId = null;
+}
+function aviso(titulo, msg) { $("aviso-titulo").textContent = titulo; $("aviso-msg").textContent = msg; abrirModal("modal-aviso"); }
+let cfResolver = null;
+function confirmar({ titulo, msg, botao = "Confirmar", perigo = true, motivo = false, motivoLabel = "Motivo (opcional)", motivoObrig = false }) {
+  $("cf-titulo").textContent = titulo; $("cf-msg").textContent = msg;
+  $("cf-ok").textContent = botao;
+  $("cf-ok").className = perigo ? "btn-confirm-del" : "btn btn-primary";
+  $("cf-motivo-wrap").style.display = motivo ? "flex" : "none";
+  $("cf-motivo-label").textContent = motivoLabel; $("cf-motivo").value = "";
+  abrirModal("modal-confirm");
+  return new Promise(res => { cfResolver = { res, motivoObrig }; });
+}
+function fecharConfirm(ok) {
+  if (!cfResolver) { fecharModal("modal-confirm"); return; }
+  const m = $("cf-motivo").value.trim();
+  if (ok && cfResolver.motivoObrig && !m) { aviso("Motivo obrigatório", "Informe o motivo para continuar."); return; }
+  const r = cfResolver; cfResolver = null; fecharModal("modal-confirm"); r.res({ ok, motivo: m });
+}
+
+// ============================================================
+// IDENTIFICAÇÃO (nome + aparelho)
+// ============================================================
+function autor() {
+  if (ehAdmin) return adminNome;
+  if (!meuDisp) return null;
+  if (meuDisp.compartilhado) return nomeSessao || null;
+  return meuDisp.nome;
+}
+function abrirIdent(motivoTxt) {
+  $("id-erro").style.display = "none";
+  $("id-nome").value = "";
+  if (meuDisp && meuDisp.compartilhado) {
+    $("id-titulo").textContent = "Quem está usando?";
+    $("id-texto").textContent = "Este aparelho é compartilhado. Informe seu nome; ele vale até fechar o navegador.";
+  } else {
+    $("id-titulo").textContent = "Quem é você?";
+    $("id-texto").textContent = (motivoTxt ? motivoTxt + " " : "") + "Na primeira vez, este aparelho fica vinculado ao seu nome. Nas próximas vezes ele já virá preenchido.";
+  }
+  abrirModal("modal-ident");
+  setTimeout(() => $("id-nome").focus(), 50);
+  return new Promise(res => { identResolver = res; });
+}
+function fecharIdent(valor) { fecharModal("modal-ident"); if (identResolver) { const r = identResolver; identResolver = null; r(valor); } }
+async function confirmarIdent() {
+  const o = oficialEstrito($("id-nome").value);
+  if (!o) { $("id-erro").textContent = "Nome não encontrado. Escolha seu nome completo na lista de sugestões."; $("id-erro").style.display = "block"; return; }
+  if (meuDisp && meuDisp.compartilhado) {
+    nomeSessao = o; ssSet("agenda_nome_sessao", o); atualizarBarraUsuario(); preencherRespPadrao(true); fecharIdent(o); return;
+  }
+  try { await vincularAparelho(o); fecharIdent(o); }
+  catch (e) {
+    console.error(e);
+    $("id-erro").textContent = "Não foi possível vincular este aparelho. O sistema pode estar aguardando a configuração inicial do Admin.";
+    $("id-erro").style.display = "block";
+  }
+}
+async function vincularAparelho(nome) {
+  if (!usuario) throw new Error("sem usuário");
+  await setDoc(doc(db, "dispositivos", usuario.uid), { nome, criadoEm: serverTimestamp(), agente: navigator.userAgent.slice(0, 280) });
+  meuDisp = { nome, compartilhado: false };
+  lsSet("agenda_nome", nome);
+  atualizarBarraUsuario(); preencherRespPadrao(true);
+  try {
+    const b = writeBatch(db);
+    novoLog(b, { acao: "vincular", tipo: "sistema", docId: usuario.uid, resumo: "Aparelho vinculado a " + nome, depois: { nome, agente: navigator.userAgent.slice(0, 280) } }, nome);
+    await b.commit();
+  } catch (e) { console.warn("log vincular", e); }
+}
+async function carregarDispositivo() {
+  dispCarregado = false;
+  try {
+    const s = await getDoc(doc(db, "dispositivos", usuario.uid));
+    if (s.exists()) { meuDisp = s.data(); }
+    else {
+      meuDisp = null;
+      const salvo = oficialEstrito(lsGet("agenda_nome") || "");
+      if (salvo) { try { await vincularAparelho(salvo); } catch (e) { console.warn(e); } }
+    }
+  } catch (e) { console.error("dispositivo", e); meuDisp = null; }
+  dispCarregado = true;
+  atualizarBarraUsuario(); preencherRespPadrao(false);
+  if (!ehAdmin && !meuDisp) abrirIdent();
+  else if (!ehAdmin && meuDisp && meuDisp.compartilhado && !nomeSessao) abrirIdent();
+}
+async function exigirAutor() {
+  const a = autor(); if (a) return a;
+  return await abrirIdent("Antes de continuar, identifique-se.");
+}
+function atualizarBarraUsuario() {
+  const txt = $("usuario-txt"), btn = $("usuario-btn");
+  btn.style.display = "none";
+  if (!usuario) { txt.textContent = "Conectando…"; return; }
+  if (ehAdmin) { txt.textContent = "🔑 " + adminNome + " (admin)"; return; }
+  if (!dispCarregado) { txt.textContent = "Carregando…"; return; }
+  if (!meuDisp) { txt.textContent = "Aparelho não identificado"; btn.textContent = "Identificar"; btn.style.display = "inline-block"; btn.dataset.modo = "ident"; return; }
+  if (meuDisp.compartilhado) {
+    txt.textContent = "👥 Aparelho compartilhado · " + (nomeSessao || "ninguém identificado");
+    btn.textContent = nomeSessao ? "Trocar pessoa" : "Identificar"; btn.style.display = "inline-block"; btn.dataset.modo = "ident"; return;
+  }
+  txt.textContent = "👤 " + meuDisp.nome; btn.textContent = "Não é você?"; btn.style.display = "inline-block"; btn.dataset.modo = "info";
+}
+function preencherRespPadrao(forcar) {
+  const a = autor(); if (!a) return;
+  ["f-resp", "u-resp"].forEach(id => { if (forcar || !$(id).value) $(id).value = a; });
+}
+
+// ============================================================
+// LOGS
+// ============================================================
+function novoLog(batch, { acao, tipo, docId = "", resumo = "", antes = null, depois = null, motivo = "" }, porNome) {
+  batch.set(doc(colLogs), {
+    acao, tipo, docId, resumo, antes, depois, motivo: motivo || "",
+    por: porNome, porUid: usuario.uid, em: serverTimestamp(), versao: VERSAO
+  });
+}
+function resumoSala(a) { return "Sala · " + fmtData(a.data) + " " + a.hora + "–" + fimHora(a.hora, a.duracao) + " · " + a.resp; }
+function resumoUno(a) { return "Uno · " + fmtData(a.data) + " " + a.saida + "–" + a.retorno + " · " + a.resp; }
+function erroGravar(e) {
+  console.error(e);
+  const msg = String(e && (e.code || e.message) || "");
+  if (msg.includes("permission")) aviso("Sem permissão", "O sistema recusou a gravação. Verifique se seu nome está identificado no topo da tela. Se o problema continuar, fale com o Admin.");
+  else aviso("Erro ao salvar", "Não foi possível salvar. Verifique a internet e tente novamente.");
+}
+
+// ============================================================
+// SALA
+// ============================================================
+const salasAtivas = () => salas.filter(a => !a.removido);
+function isPast(a) { const h = hoje(); if (a.data < h) return true; if (a.data === h) return toMin(a.hora) + parseInt(a.duracao) <= agoraMin(); return false; }
+function temConflito(data, hora, duracao, excluirId) {
+  const ini = toMin(hora), fim = ini + parseInt(duracao);
+  return salasAtivas().some(a => { if (a.id === excluirId || a.data !== data) return false; const aI = toMin(a.hora), aF = aI + parseInt(a.duracao); return ini < aF && fim > aI; });
+}
+function validarHorarioSala(data, hora, duracao) {
+  if (isFDS(data)) return ["Fim de semana", "Não é possível agendar aos sábados e domingos."];
+  const ini = toMin(hora), fim = ini + parseInt(duracao);
+  if (data === hoje() && ini <= agoraMin()) return ["Horário passado", "Este horário já passou. Escolha um horário futuro para hoje ou selecione outra data."];
+  if (ini < INI_DIA || fim > FIM_DIA) return ["Fora do expediente", "O agendamento deve estar dentro do horário de funcionamento: 08:00 às 17:48."];
+  if (ini < FIM_ALM && fim > INI_ALM) return ["Horário de almoço", "A reunião não pode ocupar o intervalo de almoço (12:00–13:00). Ajuste o horário ou a duração."];
+  return null;
+}
+function podeEditarSala(a) { return ehAdmin || !isPast(a); }
+
+function atualizarTimeline() {
+  const data = $("f-data").value, horaAtual = $("f-hora").value, durAtual = parseInt($("f-duracao").value);
+  const bar = $("timeline-bar"), slotsEl = $("slots-livres");
+  if (!data) { bar.innerHTML = ""; slotsEl.innerHTML = ""; return; }
+  if (isFDS(data)) {
+    bar.innerHTML = '<div style="width:100%;height:100%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#999">Fim de semana — sem expediente</div>';
+    slotsEl.innerHTML = '<p style="font-size:13px;color:var(--accent);margin-top:8px">Não é possível agendar aos sábados e domingos.</p>';
+    return;
+  }
+  const agDia = salasAtivas().filter(a => a.data === data);
+  const STEP = 5; let html = "";
+  const ocupado = (m, f) => agDia.some(a => { const aI = toMin(a.hora), aF = aI + parseInt(a.duracao); return m < aF && f > aI; });
+  for (let m = INI_DIA; m < FIM_DIA; m += STEP) {
+    const f = Math.min(m + STEP, FIM_DIA);
+    const isAlm = m >= INI_ALM && m < FIM_ALM, isOcup = ocupado(m, f);
+    const isSel = horaAtual && !isAlm && !isOcup && m >= toMin(horaAtual) && m < toMin(horaAtual) + durAtual;
+    const cls = isSel ? "selecionado" : isAlm ? "almoco" : isOcup ? "ocupado" : "livre";
+    html += '<div class="tl-seg ' + cls + '" style="width:' + ((f - m) / TOTAL * 100).toFixed(3) + '%" title="' + minToHora(m) + '"' + (cls === "livre" ? ' data-hora="' + minToHora(m) + '"' : "") + "></div>";
+  }
+  bar.innerHTML = html;
+  const slots = []; let iniSlot = null;
+  for (let m = INI_DIA; m <= FIM_DIA; m += STEP) {
+    const isAlm = m >= INI_ALM && m < FIM_ALM;
+    const livre = !isAlm && !ocupado(m, m + STEP) && m < FIM_DIA;
+    if (livre && iniSlot === null) iniSlot = m;
+    if (!livre && iniSlot !== null) { if (m - iniSlot >= 30) slots.push({ ini: iniSlot, fim: m }); iniSlot = null; }
+  }
+  if (iniSlot !== null && FIM_DIA - iniSlot >= 30) slots.push({ ini: iniSlot, fim: FIM_DIA });
+  if (!slots.length) { slotsEl.innerHTML = '<p style="font-size:13px;color:var(--accent);margin-top:8px">Nenhum horário livre neste dia.</p>'; return; }
+  slotsEl.innerHTML = '<p style="font-size:12px;color:var(--text-muted);margin-bottom:6px;font-weight:600;width:100%">Horários livres:</p>' +
+    slots.map(s => '<button class="slot-btn ' + (horaAtual === minToHora(s.ini) ? "selected" : "") + '" data-hora="' + minToHora(s.ini) + '">' + minToHora(s.ini) + " – " + minToHora(s.fim) + "</button>").join("");
+}
+
+// Datas da recorrência (sempre em horário local, sem deslocar o dia)
+function datasRecorrencia(dataIni, tipo, ateMes) {
+  if (tipo === "nenhuma" || !ateMes) return [];
+  const [ay, am] = ateMes.split("-").map(Number);
+  const limite = new Date(ay, am, 0); // último dia do mês escolhido
+  const base = parseYmd(dataIni), dia = base.getDate();
+  const out = [];
+  for (let i = 1; i <= 60; i++) {
+    let d;
+    if (tipo === "semanal") d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 7*i);
+    else {
+      const mes = new Date(base.getFullYear(), base.getMonth() + i, 1);
+      if (mes > limite) break;
+      d = new Date(base.getFullYear(), base.getMonth() + i, dia);
+      if (d.getMonth() !== mes.getMonth()) { out.push({ data: null, pulada: "dia " + dia + " não existe em " + String(mes.getMonth() + 1).padStart(2, "0") + "/" + mes.getFullYear() }); continue; }
+    }
+    if (d > limite) break;
+    out.push({ data: ymd(d) });
+  }
+  return out;
+}
+
+async function agendar() {
+  const data = $("f-data").value, hora = $("f-hora").value, duracao = $("f-duracao").value;
+  const part = $("f-part").value.trim(), motivo = $("f-motivo").value.trim();
+  const conf = $("alerta-conflito"), ok = $("alerta-ok");
+  conf.style.display = "none"; ok.style.display = "none";
+  if (!data || !hora || !$("f-resp").value.trim() || !motivo) { aviso("Campos obrigatórios", "Preencha data, horário, responsável e motivo antes de confirmar."); return; }
+  if (data < hoje()) { aviso("Data passada", "Não é possível fazer agendamentos em datas que já passaram."); return; }
+  const err = validarHorarioSala(data, hora, duracao); if (err) { aviso(err[0], err[1]); return; }
+  const resp = lerNome("f-resp", "Responsável"); if (!resp) return;
+  if (temConflito(data, hora, duracao)) { conf.style.display = "block"; return; }
+  const recorrencia = $("f-recorrencia").value, recAte = $("f-recorrencia-ate").value;
+  if (recorrencia !== "nenhuma" && !recAte) { aviso("Recorrência", 'Informe até quando o agendamento deve se repetir ("Repetir até").'); return; }
+  const quem = await exigirAutor(); if (!quem) return;
+
+  const datas = [data], puladas = [];
+  for (const r of datasRecorrencia(data, recorrencia, recAte)) {
+    if (!r.data) { puladas.push(r.pulada); continue; }
+    if (isFDS(r.data)) { puladas.push(fmtData(r.data) + " (fim de semana)"); continue; }
+    if (temConflito(r.data, hora, duracao)) { puladas.push(fmtData(r.data) + " (horário ocupado)"); continue; }
+    datas.push(r.data);
+  }
+  const btn = $("btn-agendar"); btn.disabled = true; btn.textContent = "Salvando...";
+  try {
+    const b = writeBatch(db);
+    const grupo = datas.length > 1 ? "rec-" + Date.now() : "";
+    for (const dt of datas) {
+      const ref = doc(colSalas);
+      const dados = { data: dt, hora, duracao, resp, part, motivo, criadoEm: new Date().toISOString(), criadoPor: quem, criadoPorUid: usuario.uid, recorrencia, grupoRecorrencia: grupo };
+      b.set(ref, dados);
+      novoLog(b, { acao: "criar", tipo: "sala", docId: ref.id, resumo: resumoSala(dados), depois: dados }, quem);
+    }
+    await b.commit();
+    ok.textContent = datas.length > 1 ? "✓ " + datas.length + " agendamentos criados com sucesso!" : "✓ Sala agendada com sucesso!";
+    ok.style.display = "block"; setTimeout(() => { ok.style.display = "none"; }, 5000);
+    if (puladas.length) aviso("Algumas datas não foram agendadas", "Foram criadas " + datas.length + " reuniões. Ficaram de fora: " + puladas.join("; ") + ".");
+    ["f-hora", "f-part", "f-motivo"].forEach(id => $(id).value = "");
+    $("f-recorrencia").value = "nenhuma"; $("f-recorrencia-ate").value = ""; $("f-recorrencia-ate-wrap").style.display = "none";
+    preencherRespPadrao(true); atualizarTimeline();
+  } catch (e) { erroGravar(e); }
+  btn.disabled = false; btn.textContent = "Confirmar agendamento";
+}
+
+function linhaAutoria(a) {
+  const p = [];
+  if (a.criadoPor && nomeExib(a.criadoPor) !== nomeExib(a.resp)) p.push("Agendado por " + esc(a.criadoPor));
+  if (a.editadoPor) p.push("✏️ Alterado por " + esc(a.editadoPor) + " em " + esc(a.editadoEm));
+  return p.length ? p.join(" · ") : "";
+}
+function cardMural(a) {
+  const aut = linhaAutoria(a);
+  return '<div class="card-ag"><div class="card-ag-hora"><div class="h-ini">' + esc(a.hora) + '</div><div class="h-fim">' + esc(fimHora(a.hora, a.duracao)) + "</div></div>" +
+    '<div class="card-ag-body"><div class="card-ag-title">' + esc(a.resp) + "</div>" +
+    '<div class="card-ag-meta">' + (a.part ? "<span>👥 " + esc(a.part) + "</span>" : "") + "<span>⏱ " + esc(a.duracao) + " min</span></div>" +
+    (a.motivo ? '<div class="card-ag-motivo">' + esc(a.motivo) + "</div>" : "") +
+    (aut ? '<div class="card-ag-editado">' + aut + "</div>" : "") + "</div></div>";
+}
+function renderMural() {
+  const h = hoje(), am = agoraMin();
+  $("label-hoje").textContent = "Hoje — " + nomeDia(h) + ", " + fmtData(h);
+  const ativos = salasAtivas();
+  const deHoje = ativos.filter(a => a.data === h && toMin(a.hora) + parseInt(a.duracao) > am);
+  $("mural-hoje-lista").innerHTML = deHoje.length ? deHoje.map(cardMural).join("") : '<div class="mural-empty">Nenhum agendamento para hoje.</div>';
+  const prox = [...new Set(ativos.filter(a => a.data > h).map(a => a.data))].slice(0, 14);
+  $("mural-proximos").innerHTML = prox.map(dia => '<div class="mural-dia-grupo"><div class="mural-dia-label">' + nomeDia(dia) + ", " + fmtData(dia) + "</div>" + ativos.filter(a => a.data === dia).map(cardMural).join("") + "</div>").join("");
+}
+function cardGer(a, admin) {
+  const passado = isPast(a), aut = linhaAutoria(a);
+  const btns = podeEditarSala(a) ? '<div class="card-ger-btns"><button class="btn-sm btn-edit" data-action="editar-sala" data-id="' + esc(a.id) + '">Editar</button><button class="btn-sm btn-del" data-action="remover-sala" data-id="' + esc(a.id) + '">Remover</button></div>' : "";
+  return '<div class="card-ger ' + (passado ? "passado" : "") + '"><div>' +
+    '<div class="card-ger-title">' + esc(admin ? nomeExib(a.resp) : a.resp) + (passado ? ' <span class="tag tag-cinza">encerrado</span>' : "") + (a.grupoRecorrencia ? ' <span class="tag tag-cinza">recorrente</span>' : "") + "</div>" +
+    '<div class="card-ger-meta"><span>📅 ' + fmtData(a.data) + " (" + nomeDia(a.data) + ")</span><span>🕐 " + esc(a.hora) + " – " + esc(fimHora(a.hora, a.duracao)) + "</span><span>⏱ " + esc(a.duracao) + " min</span>" + (a.part ? "<span>👥 " + esc(a.part) + "</span>" : "") + "</div>" +
+    (a.motivo ? '<div class="card-ger-motivo">' + esc(a.motivo) + "</div>" : "") +
+    (aut ? '<div class="card-ger-editado">' + aut + "</div>" : "") + "</div>" + btns + "</div>";
+}
+function renderGerenciar() {
+  let lista = salasAtivas();
+  if (gerTab === "proximos") lista = lista.filter(a => !isPast(a));
+  else if (gerTab === "passados") lista = lista.filter(a => isPast(a)).reverse();
+  $("ger-lista").innerHTML = lista.length ? lista.map(a => cardGer(a, false)).join("") : '<div class="empty-list">Nenhum agendamento encontrado.</div>';
+}
+function abrirEditar(id) {
+  const a = salas.find(x => x.id === id); if (!a) return;
+  if (!podeEditarSala(a)) { aviso("Edição bloqueada", "Reuniões que já aconteceram só podem ser alteradas pelo Admin."); return; }
+  editandoId = id;
+  $("m-data").value = a.data; $("m-hora").value = a.hora; $("m-duracao").value = DURACOES.includes(String(a.duracao)) ? String(a.duracao) : "60";
+  $("m-resp").value = oficialEstrito(a.resp) || a.resp; $("m-part").value = a.part || ""; $("m-motivo").value = a.motivo || "";
+  $("m-autor").textContent = autor() ? "A alteração será registrada em nome de " + autor() + "." : "";
+  abrirModal("modal-editar");
+}
+async function salvarEdicao() {
+  if (!editandoId) return;
+  const a = salas.find(x => x.id === editandoId); if (!a) return;
+  const data = $("m-data").value, hora = $("m-hora").value, duracao = $("m-duracao").value;
+  const part = $("m-part").value.trim(), motivo = $("m-motivo").value.trim();
+  if (!data || !hora || !$("m-resp").value.trim() || !motivo) { aviso("Campos obrigatórios", "Preencha todos os campos antes de salvar."); return; }
+  if (!ehAdmin && data < hoje()) { aviso("Data passada", "Não é possível mover a reunião para uma data que já passou."); return; }
+  if (!ehAdmin || data >= hoje()) { const err = validarHorarioSala(data, hora, duracao); if (err) { aviso(err[0], err[1]); return; } }
+  let resp = oficialEstrito($("m-resp").value);
+  if (!resp) { if (norm($("m-resp").value) === norm(a.resp)) resp = a.resp; else { lerNome("m-resp", "Responsável"); return; } }
+  if (temConflito(data, hora, duracao, editandoId)) { aviso("Conflito de horário", "Já existe um agendamento nesse período. Escolha outro horário ou data."); return; }
+  const quem = await exigirAutor(); if (!quem) return;
+  const novos = { data, hora, duracao, resp, part, motivo };
+  try {
+    const b = writeBatch(db);
+    b.update(doc(db, "salas", editandoId), { ...novos, editadoPor: quem, editadoPorUid: usuario.uid, editadoEm: fmtAgora() });
+    novoLog(b, { acao: "editar", tipo: "sala", docId: editandoId, resumo: resumoSala({ ...a, ...novos }), antes: semId(a), depois: novos }, quem);
+    await b.commit(); fecharModal("modal-editar");
+  } catch (e) { erroGravar(e); }
+}
+async function removerSala(id) {
+  const a = salas.find(x => x.id === id); if (!a) return;
+  if (!podeEditarSala(a)) { aviso("Remoção bloqueada", "Reuniões que já aconteceram só podem ser removidas pelo Admin."); return; }
+  const r = await confirmar({ titulo: "Remover agendamento", msg: 'Remover a reunião de "' + a.resp + '" em ' + fmtData(a.data) + " às " + a.hora + "? O registro vai para a lixeira do Admin.", botao: "Sim, remover", motivo: true, motivoLabel: "Motivo da remoção (opcional)" });
+  if (!r.ok) return;
+  const quem = await exigirAutor(); if (!quem) return;
+  try {
+    const b = writeBatch(db);
+    b.update(doc(db, "salas", id), { removido: true, removidoPor: quem, removidoPorUid: usuario.uid, removidoEm: serverTimestamp(), motivoRemocao: r.motivo });
+    novoLog(b, { acao: "remover", tipo: "sala", docId: id, resumo: resumoSala(a), antes: semId(a), motivo: r.motivo }, quem);
+    await b.commit();
+  } catch (e) { erroGravar(e); }
+}
+function setSalaTab(tab) {
+  document.querySelectorAll("#sala-tabs .uno-tab").forEach(b => b.classList.toggle("active", b.dataset.salaTab === tab));
+  $("sala-mural").style.display = tab === "mural" ? "block" : "none";
+  $("sala-agendar").style.display = tab === "agendar" ? "block" : "none";
+  $("sala-gerenciar").style.display = tab === "gerenciar" ? "block" : "none";
+  if (tab === "agendar") { preencherRespPadrao(false); atualizarTimeline(); }
+  if (tab === "gerenciar") renderGerenciar();
+  if (tab === "mural") renderMural();
+}
+
+// ============================================================
+// UNO
+// ============================================================
+const unosAtivos = () => unos.filter(a => !a.removido);
+function unoIsPast(a) { const h = hoje(); if (a.data < h) return true; if (a.data === h) return toMin(a.retorno) < agoraMin(); return false; }
+function unoFinalizado(a) { return !!a.kmChegada || !!a.naoutilizado; }
+function unoEmUso(a) {
+  if (a.data !== hoje() || unoFinalizado(a)) return false;
+  const n = agoraMin(); return toMin(a.saida) <= n && toMin(a.retorno) >= n;
+}
+function unoIniciou(a) { const h = hoje(); if (a.data < h) return true; if (a.data > h) return false; return agoraMin() >= toMin(a.saida) + 10; }
+function ordUno(a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : toMin(a.saida) - toMin(b.saida); }
+// Fila de checkout: usos a partir da data de corte, já iniciados, sem km e não cancelados
+function filaCheckout() { return unosAtivos().filter(a => a.data >= CORTE && !unoFinalizado(a) && unoIniciou(a)).sort(ordUno); }
+function pendentesPre20() { return unosAtivos().filter(a => a.data < CORTE && !unoFinalizado(a) && unoIsPast(a)).sort(ordUno); }
+function ultimaKmRef() {
+  if (cfgFrota && Number.isInteger(cfgFrota.ultimaKm)) return cfgFrota.ultimaKm;
+  return unos.reduce((m, a) => Math.max(m, parseInt(a.kmChegada || 0)), 0);
+}
+// Período em que o carro fica bloqueado por um agendamento
+function unoJanela(a) {
+  if (a.removido || a.naoutilizado) return null;
+  const ini = toMin(a.saida); let fim = toMin(a.retorno);
+  if (a.kmChegada && a.checkoutEm) {
+    const c = tsToDate(a.checkoutEm);
+    if (c && ymd(c) === a.data) { const cm = c.getHours()*60 + c.getMinutes(); if (cm > ini) fim = cm; }
+  }
+  return { ini, fim };
+}
+function unoTemConflito(data, saida, retorno, excluirId) {
+  const ini = toMin(saida), fim = toMin(retorno);
+  return unos.some(a => { if (a.id === excluirId || a.data !== data) return false; const j = unoJanela(a); return j && ini < j.fim && fim > j.ini; });
+}
+function podeEditarUno(a) { return ehAdmin || (!unoFinalizado(a) && !unoIsPast(a)); }
+
+function renderUnoStatus() {
+  const el = $("uno-status-badge"); if (!el) return;
+  const h = hoje(), n = agoraMin();
+  const fila = filaCheckout();
+  const atrasado = fila.find(a => a.data < h || toMin(a.retorno) < n);
+  const emUso = unosAtivos().find(unoEmUso);
+  if (atrasado) {
+    el.innerHTML = '<div class="status-badge status-atraso"><div class="status-dot" style="background:var(--warn)"></div>⚠️ Checkout pendente — ' + esc(atrasado.resp) + " (" + fmtDataCurta(atrasado.data) + ", retorno " + esc(atrasado.retorno) + ")</div>";
+  } else if (emUso) {
+    el.innerHTML = '<div class="status-badge status-em-uso"><div class="status-dot" style="background:var(--accent)"></div>Em uso — ' + esc(emUso.resp) + " (retorno estimado: " + esc(emUso.retorno) + ")</div>";
+  } else {
+    const fin = unosAtivos().filter(a => a.data === h && a.kmChegada && a.checkoutEm).map(a => tsToDate(a.checkoutEm)).filter(Boolean).sort((x, y) => y - x)[0];
+    const msg = fin ? "Disponível agora (último uso finalizado às " + String(fin.getHours()).padStart(2,"0") + ":" + String(fin.getMinutes()).padStart(2,"0") + ")" : "Disponível agora";
+    el.innerHTML = '<div class="status-badge status-disponivel"><div class="status-dot" style="background:var(--success)"></div>' + msg + "</div>";
+  }
+}
+function statusUnoHtml(a, fila) {
+  if (a.kmChegada) return '<div class="card-ger-status" style="color:var(--success)">✓ ' + fmtKm(a.kmPercorrida) + " km rodados (saída: " + fmtKm(a.kmSaida) + " | chegada: " + fmtKm(a.kmChegada) + ")" + (a.checkoutPor ? " · checkout por " + esc(a.checkoutPor) : "") + "</div>";
+  if (a.naoutilizado) return '<div class="card-ger-status" style="color:#999">❌ Não utilizado' + (a.canceladoPor ? " · marcado por " + esc(a.canceladoPor) : "") + "</div>";
+  if (a.data < CORTE && unoIsPast(a)) return '<div class="card-ger-status" style="color:#999">⚪ Sem checkout (antes do 2.0)</div>';
+  const pos = (fila || filaCheckout()).findIndex(x => x.id === a.id);
+  if (pos >= 0) return '<div class="card-ger-status" style="color:var(--warn)">⏳ Aguardando checkout' + (pos > 0 ? " (" + (pos + 1) + "º na fila)" : " (próximo da fila)") + "</div>";
+  return "";
+}
+function cardUno(a, opts = {}) {
+  const emUso = unoEmUso(a), fila = opts.fila;
+  let cls = "uno";
+  if (a.kmChegada) cls += " ok"; else if (emUso) cls += " em-uso"; else if (!a.naoutilizado && (fila || []).some(x => x.id === a.id)) cls += " pend";
+  if (unoFinalizado(a) || (unoIsPast(a) && !opts.admin)) cls += " passado";
+  const tag = a.naoutilizado ? '<span class="tag tag-cinza">Não utilizado</span>' : emUso ? '<span class="tag tag-uso">Em uso</span>' : "";
+  let btns = "";
+  if (opts.admin) {
+    btns = '<div class="card-ger-btns"><button class="btn-sm btn-edit" data-action="editar-uno" data-id="' + esc(a.id) + '">Editar</button>' +
+      '<button class="btn-sm btn-edit" data-action="km-uno" data-id="' + esc(a.id) + '">' + (a.kmChegada ? "Corrigir km" : "Lançar km") + "</button>" +
+      (!unoFinalizado(a) && unoIsPast(a) ? '<button class="btn-sm btn-edit" data-action="nao-uno" data-id="' + esc(a.id) + '">Não utilizado</button>' : "") +
+      '<button class="btn-sm btn-del" data-action="remover-uno" data-id="' + esc(a.id) + '">Remover</button></div>';
+  } else if (podeEditarUno(a)) {
+    btns = '<div class="card-ger-btns"><button class="btn-sm btn-edit" data-action="editar-uno" data-id="' + esc(a.id) + '">Editar</button><button class="btn-sm btn-del" data-action="remover-uno" data-id="' + esc(a.id) + '">Remover</button></div>';
+  }
+  const aut = linhaAutoria(a);
+  return '<div class="card-ger ' + cls + '"><div>' +
+    '<div class="card-ger-title">' + esc(opts.admin ? nomeExib(a.resp) : a.resp) + tag + "</div>" +
+    '<div class="card-ger-meta"><span>📅 ' + fmtData(a.data) + (opts.admin ? " (" + nomeDia(a.data) + ")" : "") + "</span><span>🕐 " + esc(a.saida) + " – " + esc(a.retorno) + "</span></div>" +
+    (a.motivo ? '<div class="card-ger-motivo">📍 ' + esc(a.motivo) + "</div>" : "") +
+    statusUnoHtml(a, fila) +
+    (aut ? '<div class="card-ger-editado">' + aut + "</div>" : "") + "</div>" + btns + "</div>";
+}
+function renderUnoMural() {
+  const h = hoje(), n = agoraMin(), fila = filaCheckout();
+  $("uno-label-hoje").textContent = "Hoje — " + nomeDia(h) + ", " + fmtData(h);
+  const ativos = unosAtivos();
+  const deHoje = ativos.filter(a => a.data === h && (toMin(a.retorno) >= n || !unoFinalizado(a)));
+  $("uno-hoje-lista").innerHTML = deHoje.length ? deHoje.map(a => cardUno(a, { fila })).join("") : '<div class="mural-empty">Nenhum uso do carro hoje.</div>';
+  const prox = [...new Set(ativos.filter(a => a.data > h).map(a => a.data))].slice(0, 14);
+  $("uno-proximos").innerHTML = prox.map(dia => '<div class="mural-dia-grupo"><div class="mural-dia-label">' + nomeDia(dia) + ", " + fmtData(dia) + "</div>" + ativos.filter(a => a.data === dia).map(a => cardUno(a, { fila })).join("") + "</div>").join("");
+}
+function verificarUno() { const r = $("u-retorno").value; $("u-aviso-exp").style.display = r && toMin(r) > FIM_DIA ? "block" : "none"; }
+function validarHorarioUno(data, saida, retorno) {
+  if (isFDS(data)) return ["Fim de semana", "Não é possível usar o carro aos sábados e domingos."];
+  if (toMin(saida) >= toMin(retorno)) return ["Horário inválido", "O horário de retorno deve ser após o horário de saída."];
+  if (toMin(saida) < INI_DIA) return ["Fora do expediente", "A saída não pode ser antes das 08:00."];
+  if (data === hoje() && toMin(saida) <= agoraMin()) return ["Horário passado", "Este horário de saída já passou. Escolha um horário futuro."];
+  return null;
+}
+async function agendarUno() {
+  const data = $("u-data").value, saida = $("u-saida").value, retorno = $("u-retorno").value, motivo = $("u-motivo").value.trim();
+  const conf = $("u-alerta-conflito"), ok = $("u-alerta-ok");
+  conf.style.display = "none"; ok.style.display = "none";
+  if (!data || !saida || !retorno || !$("u-resp").value.trim() || !motivo) { aviso("Campos obrigatórios", "Preencha todos os campos antes de confirmar."); return; }
+  if (data < hoje()) { aviso("Data passada", "Não é possível agendar em datas que já passaram."); return; }
+  const err = validarHorarioUno(data, saida, retorno); if (err) { aviso(err[0], err[1]); return; }
+  const resp = lerNome("u-resp", "Responsável"); if (!resp) return;
+  if (unoTemConflito(data, saida, retorno)) { conf.style.display = "block"; return; }
+  const quem = await exigirAutor(); if (!quem) return;
+  const btn = $("btn-agendar-uno"); btn.disabled = true;
+  try {
+    const b = writeBatch(db), ref = doc(colUno);
+    const dados = { data, saida, retorno, resp, motivo, criadoEm: new Date().toISOString(), criadoPor: quem, criadoPorUid: usuario.uid };
+    b.set(ref, dados);
+    novoLog(b, { acao: "criar", tipo: "uno", docId: ref.id, resumo: resumoUno(dados), depois: dados }, quem);
+    await b.commit();
+    ok.style.display = "block"; setTimeout(() => ok.style.display = "none", 3500);
+    ["u-saida", "u-retorno", "u-motivo"].forEach(id => $(id).value = "");
+    $("u-aviso-exp").style.display = "none"; preencherRespPadrao(true);
+  } catch (e) { erroGravar(e); }
+  btn.disabled = false;
+}
+function abrirEditarUno(id) {
+  const a = unos.find(x => x.id === id); if (!a) return;
+  if (!podeEditarUno(a)) { aviso("Edição bloqueada", "Usos já realizados ou finalizados só podem ser alterados pelo Admin."); return; }
+  editandoUnoId = id;
+  $("mu-data").value = a.data; $("mu-saida").value = a.saida; $("mu-retorno").value = a.retorno;
+  $("mu-resp").value = oficialEstrito(a.resp) || a.resp; $("mu-motivo").value = a.motivo || "";
+  $("mu-autor").textContent = autor() ? "A alteração será registrada em nome de " + autor() + "." : "";
+  abrirModal("modal-editar-uno");
+}
+async function salvarEdicaoUno() {
+  if (!editandoUnoId) return;
+  const a = unos.find(x => x.id === editandoUnoId); if (!a) return;
+  const data = $("mu-data").value, saida = $("mu-saida").value, retorno = $("mu-retorno").value, motivo = $("mu-motivo").value.trim();
+  if (!data || !saida || !retorno || !$("mu-resp").value.trim() || !motivo) { aviso("Campos obrigatórios", "Preencha todos os campos antes de salvar."); return; }
+  if (!ehAdmin && data < hoje()) { aviso("Data passada", "Não é possível mover o agendamento para uma data que já passou."); return; }
+  if (!ehAdmin || data >= hoje()) { const err = validarHorarioUno(data, saida, retorno); if (err) { aviso(err[0], err[1]); return; } }
+  else if (toMin(saida) >= toMin(retorno)) { aviso("Horário inválido", "O horário de retorno deve ser após o horário de saída."); return; }
+  let resp = oficialEstrito($("mu-resp").value);
+  if (!resp) { if (norm($("mu-resp").value) === norm(a.resp)) resp = a.resp; else { lerNome("mu-resp", "Responsável"); return; } }
+  if (unoTemConflito(data, saida, retorno, editandoUnoId)) { aviso("Conflito de horário", "O carro já está reservado nesse período."); return; }
+  const quem = await exigirAutor(); if (!quem) return;
+  const novos = { data, saida, retorno, resp, motivo };
+  try {
+    const b = writeBatch(db);
+    b.update(doc(db, "uno", editandoUnoId), { ...novos, editadoPor: quem, editadoPorUid: usuario.uid, editadoEm: fmtAgora() });
+    novoLog(b, { acao: "editar", tipo: "uno", docId: editandoUnoId, resumo: resumoUno({ ...a, ...novos }), antes: semId(a), depois: novos }, quem);
+    await b.commit(); fecharModal("modal-editar-uno");
+  } catch (e) { erroGravar(e); }
+}
+async function removerUno(id) {
+  const a = unos.find(x => x.id === id); if (!a) return;
+  if (!podeEditarUno(a)) { aviso("Remoção bloqueada", "Usos já realizados ou finalizados só podem ser removidos pelo Admin."); return; }
+  const r = await confirmar({ titulo: "Remover agendamento — Uno", msg: 'Remover o agendamento de "' + a.resp + '" em ' + fmtData(a.data) + " às " + a.saida + "? O registro vai para a lixeira do Admin.", botao: "Sim, remover", motivo: true, motivoLabel: "Motivo da remoção (opcional)" });
+  if (!r.ok) return;
+  const quem = await exigirAutor(); if (!quem) return;
+  try {
+    const b = writeBatch(db);
+    b.update(doc(db, "uno", id), { removido: true, removidoPor: quem, removidoPorUid: usuario.uid, removidoEm: serverTimestamp(), motivoRemocao: r.motivo });
+    novoLog(b, { acao: "remover", tipo: "uno", docId: id, resumo: resumoUno(a), antes: semId(a), motivo: r.motivo }, quem);
+    await b.commit();
+  } catch (e) { erroGravar(e); }
+}
+
+// ---------- CHECKOUT EM FILA ----------
+function renderUnoCheckout() {
+  const info = $("ck-info"), lista = $("ck-fila"), form = $("ck-form");
+  if (!info) return;
+  if (!cfgFrotaCarregada) { info.innerHTML = '<div class="info-box">Carregando…</div>'; lista.innerHTML = ""; form.style.display = "none"; return; }
+  if (!cfgFrota) {
+    info.innerHTML = '<div class="info-box warn">⚙️ O checkout está aguardando a configuração inicial do Admin (km atual do Uno).</div>';
+    lista.innerHTML = ""; form.style.display = "none"; ckFormId = null; return;
+  }
+  const ref = ultimaKmRef();
+  info.innerHTML = '<div class="info-box">🚗 Km atual do Uno (última chegada registrada): <strong>' + fmtKm(ref) + " km</strong></div>";
+  const fila = filaCheckout();
+  if (!fila.length) {
+    const h = hoje(), n = agoraMin();
+    const prox = unosAtivos().filter(a => a.data === h && !unoFinalizado(a) && n < toMin(a.saida) + 10).map(a => toMin(a.saida) + 10);
+    lista.innerHTML = '<div class="mural-empty">' + (prox.length ? "Checkout disponível a partir das " + minToHora(Math.min(...prox)) + " (10 min após a saída)." : "Nenhum agendamento aguardando checkout.") + "</div>";
+    form.style.display = "none"; ckFormId = null; return;
+  }
+  const p = fila[0];
+  lista.innerHTML = fila.map((a, i) => {
+    const desc = esc(a.resp) + ' <span class="tag tag-cinza">' + fmtDataCurta(a.data) + "</span>";
+    const det = '<div style="font-size:12px;color:var(--text-muted);margin-top:3px">🕐 ' + esc(a.saida) + " – " + esc(a.retorno) + " &nbsp; 📍 " + esc(a.motivo) + "</div>";
+    if (i === 0) return '<div class="fila-card primeiro"><div class="fila-pos">1º da fila · liberado</div><div style="font-size:14px;font-weight:600;color:var(--charcoal)">' + desc + "</div>" + det + "</div>";
+    return '<div class="fila-card travado"><div class="fila-pos">🔒 ' + (i + 1) + "º da fila</div><div style=\"font-size:14px;font-weight:600;color:var(--charcoal)\">" + desc + "</div>" + det +
+      '<div style="font-size:12px;color:var(--warn);margin-top:4px">Aguardando o checkout de ' + esc(p.resp) + " em " + fmtDataCurta(p.data) + " (saída " + esc(p.saida) + ")</div></div>";
+  }).join("");
+  form.style.display = "block";
+  if (ckFormId !== p.id) {
+    ckFormId = p.id;
+    $("ck-ag").value = p.resp + " — " + fmtData(p.data) + ", " + p.saida + " às " + p.retorno;
+    $("ck-saida").value = ref || ""; $("ck-chegada").value = "";
+    $("ck-total-wrap").style.display = "none";
+  }
+  $("ck-saida").min = ref;
+  $("ck-saida-hint").textContent = "Mínimo: " + fmtKm(ref) + " km (última chegada)";
+}
+function calcularKm() {
+  const s = parseInt($("ck-saida").value), c = parseInt($("ck-chegada").value);
+  if (s && c && c > s) { $("ck-total").value = fmtKm(c - s) + " km percorridos"; $("ck-total-wrap").style.display = "block"; }
+  else $("ck-total-wrap").style.display = "none";
+}
+async function salvarCheckout() {
+  const fila = filaCheckout(); const a = fila[0];
+  if (!a || a.id !== ckFormId) { aviso("Fila atualizada", "A fila de checkout mudou. Confira o agendamento liberado e tente novamente."); renderUnoCheckout(); return; }
+  if (!cfgFrota) { aviso("Configuração pendente", "O Admin ainda não configurou a km atual do Uno."); return; }
+  const ref = ultimaKmRef();
+  const saida = parseInt($("ck-saida").value), chegada = parseInt($("ck-chegada").value);
+  if (!Number.isInteger(saida) || saida <= 0) { aviso("Km de saída inválida", "Informe a kilometragem do carro ao sair."); return; }
+  if (saida < ref) { aviso("Km de saída menor que a última chegada", "A km de saída (" + fmtKm(saida) + ") não pode ser menor que a última chegada registrada (" + fmtKm(ref) + " km)."); return; }
+  if (!Number.isInteger(chegada) || chegada <= 0) { aviso("Km de chegada inválida", "Informe a kilometragem do carro ao chegar."); return; }
+  if (chegada <= saida) { aviso("Km inválida", "A km de chegada (" + fmtKm(chegada) + ") deve ser maior que a km de saída (" + fmtKm(saida) + ")."); return; }
+  const perc = chegada - saida;
+  if (perc > 500) { const r = await confirmar({ titulo: "Confere a km?", msg: "Este uso ficaria com " + fmtKm(perc) + " km rodados. Os valores estão corretos?", botao: "Sim, estão corretos", perigo: false }); if (!r.ok) return; }
+  if (saida > ref) { const r = await confirmar({ titulo: "Km de saída diferente", msg: "A última chegada registrada foi " + fmtKm(ref) + " km, mas você informou saída com " + fmtKm(saida) + " km (diferença de " + fmtKm(saida - ref) + " km). Confirma?", botao: "Confirmar", perigo: false }); if (!r.ok) return; }
+  const quem = await exigirAutor(); if (!quem) return;
+  const btn = $("ck-salvar"); btn.disabled = true;
+  try {
+    const b = writeBatch(db);
+    const dados = { kmSaida: saida, kmChegada: chegada, kmPercorrida: perc, checkoutEm: new Date().toISOString(), checkoutPor: quem, checkoutPorUid: usuario.uid };
+    b.update(doc(db, "uno", a.id), dados);
+    b.set(doc(db, "config", "frota"), { ultimaKm: chegada, ultimoCheckoutId: a.id, atualizadoEm: serverTimestamp(), atualizadoPor: quem });
+    novoLog(b, { acao: "checkout", tipo: "uno", docId: a.id, resumo: resumoUno(a) + " · " + fmtKm(perc) + " km", antes: semId(a), depois: dados }, quem);
+    await b.commit();
+    ckFormId = null;
+    $("ck-ok").style.display = "block"; setTimeout(() => $("ck-ok").style.display = "none", 3500);
+  } catch (e) { erroGravar(e); }
+  btn.disabled = false;
+}
+async function marcarNaoUtilizado(id, viaFila) {
+  const a = unos.find(x => x.id === id); if (!a) return;
+  if (viaFila) { const f = filaCheckout(); if (!f.length || f[0].id !== id) { aviso("Fila atualizada", "A fila de checkout mudou. Tente novamente."); return; } }
+  const r = await confirmar({ titulo: "Carro não utilizado", msg: "Confirma que o carro NÃO foi utilizado no agendamento de " + a.resp + " (" + fmtData(a.data) + ", " + a.saida + ")?", botao: "Confirmar", motivo: true, motivoLabel: "Observação (opcional)" });
+  if (!r.ok) return;
+  const quem = await exigirAutor(); if (!quem) return;
+  try {
+    const b = writeBatch(db);
+    const dados = { naoutilizado: true, canceladoEm: new Date().toISOString(), canceladoPor: quem, canceladoPorUid: usuario.uid };
+    b.update(doc(db, "uno", id), dados);
+    novoLog(b, { acao: "nao_utilizado", tipo: "uno", docId: id, resumo: resumoUno(a), antes: semId(a), depois: dados, motivo: r.motivo }, quem);
+    await b.commit();
+    if (viaFila) { ckFormId = null; $("ck-cancel-ok").style.display = "block"; setTimeout(() => $("ck-cancel-ok").style.display = "none", 3500); }
+  } catch (e) { erroGravar(e); }
+}
+function setUnoTab(tab) {
+  document.querySelectorAll("#uno-tabs .uno-tab").forEach(b => b.classList.toggle("active", b.dataset.unoTab === tab));
+  $("uno-mural").style.display = tab === "mural" ? "block" : "none";
+  $("uno-agendar").style.display = tab === "agendar" ? "block" : "none";
+  $("uno-checkout").style.display = tab === "checkout" ? "block" : "none";
+  if (tab === "checkout") renderUnoCheckout();
+  if (tab === "agendar") preencherRespPadrao(false);
+  if (tab === "mural") { renderUnoMural(); renderUnoStatus(); }
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+const ACOES = {
+  criar: "Criou", editar: "Editou", remover: "Removeu (lixeira)", restaurar: "Restaurou", excluir: "Excluiu definitivamente",
+  checkout: "Registrou km", nao_utilizado: "Marcou não utilizado", corrigir_km: "Corrigiu km",
+  vincular: "Vinculou aparelho", desvincular: "Desvinculou aparelho", config: "Alterou configuração"
+};
+const TIPOS = { sala: "🏢 Sala", uno: "🚗 Uno", sistema: "⚙️ Sistema" };
+function periodo() {
+  const p = mesAtualPeriodo();
+  let ini = $("adm-ini").value || p.ini, fim = $("adm-fim").value || p.fim;
+  if (ini > fim) [ini, fim] = [fim, ini];
+  return { ini, fim };
+}
+function noPeriodo(d, p) { return d >= p.ini && d <= p.fim; }
+function setAdmTab(tab) {
+  admTab = tab;
+  document.querySelectorAll("#adm-tabs .ger-tab").forEach(b => b.classList.toggle("active", b.dataset.admTab === tab));
+  $("adm-filtro").style.display = ["geral", "registros", "logs"].includes(tab) ? "flex" : "none";
+  renderAdmin();
+}
+function renderAdmin() {
+  if (!ehAdmin) return;
+  const p = periodo();
+  $("adm-periodo-txt").textContent = "Período: " + fmtData(p.ini) + " a " + fmtData(p.fim);
+  const el = $("adm-conteudo");
+  if (admTab === "geral") el.innerHTML = htmlGeral(p);
+  else if (admTab === "registros") el.innerHTML = htmlRegistros(p);
+  else if (admTab === "lixeira") el.innerHTML = htmlLixeira();
+  else if (admTab === "logs") el.innerHTML = htmlLogs(p);
+  else if (admTab === "pessoas") el.innerHTML = htmlPessoas();
+  else if (admTab === "config") el.innerHTML = htmlConfig();
+}
+function topo(obj) {
+  const e = Object.entries(obj); if (!e.length) return null;
+  const max = Math.max(...e.map(x => x[1]));
+  return { nomes: e.filter(x => x[1] === max).map(x => x[0]), valor: max };
+}
+function stat(label, valor, sub, sm) { return '<div class="stat-card"><div class="stat-label">' + label + '</div><div class="stat-value' + (sm ? " sm" : "") + '">' + valor + "</div>" + (sub ? '<div class="stat-sub">' + sub + "</div>" : "") + "</div>"; }
+function htmlGeral(p) {
+  const sl = salasAtivas().filter(a => noPeriodo(a.data, p));
+  const realizadas = sl.filter(isPast), futuras = sl.filter(a => !isPast(a));
+  const minReal = realizadas.reduce((s, a) => s + parseInt(a.duracao || 0), 0);
+  const cR = {}; sl.forEach(a => { const n = nomeExib(a.resp); cR[n] = (cR[n] || 0) + 1; });
+  const tR = topo(cR);
+  const cD = {}; sl.forEach(a => { cD[a.data] = (cD[a.data] || 0) + 1; });
+  const tD = topo(cD);
+
+  const ul = unosAtivos().filter(a => noPeriodo(a.data, p));
+  const comKm = ul.filter(a => a.kmChegada), kmTot = comKm.reduce((s, a) => s + parseInt(a.kmPercorrida || 0), 0);
+  const naoUt = ul.filter(a => a.naoutilizado).length;
+  const fila = filaCheckout(), pre = pendentesPre20();
+  const kmP = {}; comKm.forEach(a => { const n = nomeExib(a.resp); kmP[n] = (kmP[n] || 0) + parseInt(a.kmPercorrida || 0); });
+  const tK = topo(kmP);
+
+  const pessoas = {};
+  const P = n => (pessoas[n] = pessoas[n] || { reunioes: 0, min: 0, usos: 0, km: 0, nao: 0 });
+  realizadas.forEach(a => { const x = P(nomeExib(a.resp)); x.reunioes++; x.min += parseInt(a.duracao || 0); });
+  ul.forEach(a => { const x = P(nomeExib(a.resp)); if (a.kmChegada) { x.usos++; x.km += parseInt(a.kmPercorrida || 0); } if (a.naoutilizado) x.nao++; });
+  const linhas = Object.entries(pessoas).sort((a, b) => b[1].km - a[1].km || b[1].reunioes - a[1].reunioes);
+
+  let alerta = "";
+  const atras = fila.filter(a => a.data < hoje() || toMin(a.retorno) < agoraMin());
+  if (atras.length) alerta = '<div class="info-box warn">⚠️ <strong>Checkout travando a fila:</strong> ' + esc(atras[0].resp) + " — " + fmtData(atras[0].data) + " (" + esc(atras[0].saida) + "–" + esc(atras[0].retorno) + "). " + (fila.length > 1 ? (fila.length - 1) + " uso(s) aguardando atrás dele. " : "") + 'Resolva em <em>Uno → Checkout km</em> ou pela aba Registros.</div>';
+
+  return alerta +
+    '<div class="adm-bloco"><div class="section-label">🏢 Sala de reunião</div><div class="stats-grid" style="margin-top:12px">' +
+      stat("Reuniões realizadas", realizadas.length, futuras.length ? "+ " + futuras.length + " agendada(s) no período" : "") +
+      stat("Horas de reunião", fmtHoras(minReal), minReal + " min realizados") +
+      stat("Quem mais agendou", tR ? esc(tR.nomes.join(", ")) : "—", tR ? tR.valor + " agendamento(s)" : "", true) +
+      stat("Dia mais movimentado", tD ? tD.nomes.map(fmtData).join(", ") : "—", tD ? tD.valor + " reunião(ões)" : "", true) +
+    "</div></div>" +
+    '<div class="adm-bloco"><div class="section-label">🚗 Uno</div><div class="stats-grid" style="margin-top:12px">' +
+      stat("Usos com km", comKm.length, naoUt ? naoUt + " reserva(s) não utilizada(s)" : "nenhuma reserva não utilizada") +
+      stat("Km rodados", fmtKm(kmTot), "média " + fmtKm(comKm.length ? Math.round(kmTot / comKm.length) : 0) + " km por uso") +
+      stat("Quem mais rodou", tK ? esc(tK.nomes.join(", ")) : "—", tK ? fmtKm(tK.valor) + " km" : "", true) +
+      stat("Checkout pendente", fila.length, pre.length ? pre.length + " sem checkout antes do 2.0" : "") +
+    "</div></div>" +
+    '<div class="adm-bloco"><div class="section-label">👥 Por pessoa</div><div class="tabela-wrap" style="margin-top:12px">' +
+      (linhas.length ? '<table class="tabela"><thead><tr><th>Pessoa</th><th>Reuniões</th><th>Horas sala</th><th>Usos Uno</th><th>Km</th><th>Não utilizou</th></tr></thead><tbody>' +
+        linhas.map(([n, x]) => "<tr><td>" + esc(n) + "</td><td>" + x.reunioes + "</td><td>" + fmtHoras(x.min) + "</td><td>" + x.usos + "</td><td>" + fmtKm(x.km) + "</td><td>" + x.nao + "</td></tr>").join("") + "</tbody></table>"
+        : '<div class="empty-list">Sem registros no período.</div>') +
+    "</div></div>" +
+    '<div class="adm-bloco"><div class="section-label">📤 Exportar período</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+      '<button class="btn-wpp" data-action="exp-wpp">📲 WhatsApp</button><button class="btn-dark" data-action="exp-pdf">📄 PDF</button><button class="btn-dark" data-action="exp-csv">📊 Excel (CSV)</button>' +
+    "</div><p class=\"hint\" style=\"margin-top:6px\">WhatsApp: se o período incluir hoje ou datas futuras, envia só os próximos compromissos; se for um período passado, envia tudo.</p></div>";
+}
+function htmlRegistros(p) {
+  const sl = salasAtivas().filter(a => noPeriodo(a.data, p));
+  const ul = unosAtivos().filter(a => noPeriodo(a.data, p));
+  const fila = filaCheckout(), pre = pendentesPre20();
+  return '<div class="adm-bloco"><div class="section-label">🏢 Sala de reunião (' + sl.length + ")</div><div style=\"margin-top:12px\">" +
+      (sl.length ? sl.map(a => cardGer(a, true)).join("") : '<div class="empty-list">Nenhuma reunião no período.</div>') + "</div></div>" +
+    '<div class="adm-bloco"><div class="section-label">🚗 Uno (' + ul.length + ")</div><div style=\"margin-top:12px\">" +
+      (ul.length ? ul.map(a => cardUno(a, { admin: true, fila })).join("") : '<div class="empty-list">Nenhum uso do carro no período.</div>') + "</div></div>" +
+    (pre.length ? '<div class="adm-bloco"><div class="section-label">⚪ Sem checkout antes do 2.0 (' + pre.length + ')</div><p class="hint" style="margin:8px 0">Usos anteriores a ' + fmtData(CORTE) + ' sem km. Não travam a fila; corrija se quiser.</p>' + pre.map(a => cardUno(a, { admin: true, fila })).join("") + "</div>" : "");
+}
+function htmlLixeira() {
+  const itens = [...salas.filter(a => a.removido).map(a => ({ ...a, _tipo: "sala" })), ...unos.filter(a => a.removido).map(a => ({ ...a, _tipo: "uno" }))]
+    .sort((x, y) => (tsToDate(y.removidoEm) || 0) - (tsToDate(x.removidoEm) || 0));
+  if (!itens.length) return '<div class="empty-list">A lixeira está vazia.</div>';
+  return '<p class="hint" style="margin-bottom:10px">Registros removidos pelos usuários. "Restaurar" devolve para a agenda; "Excluir" apaga de vez (fica registrado no log).</p>' +
+    itens.map(a => '<div class="card-ger passado" style="opacity:1"><div>' +
+      '<div class="card-ger-title">' + TIPOS[a._tipo] + " · " + esc(a.resp) + "</div>" +
+      '<div class="card-ger-meta"><span>📅 ' + fmtData(a.data) + "</span><span>🕐 " + esc(a._tipo === "sala" ? a.hora + " – " + fimHora(a.hora, a.duracao) : a.saida + " – " + a.retorno) + "</span></div>" +
+      (a.motivo ? '<div class="card-ger-motivo">' + esc(a.motivo) + "</div>" : "") +
+      '<div class="card-ger-editado">🗑 Removido por ' + esc(a.removidoPor || "?") + " em " + esc(fmtTs(a.removidoEm)) + (a.motivoRemocao ? ' · motivo: "' + esc(a.motivoRemocao) + '"' : "") + "</div></div>" +
+      '<div class="card-ger-btns"><button class="btn-sm btn-ok" data-action="restaurar" data-tipo="' + a._tipo + '" data-id="' + esc(a.id) + '">Restaurar</button><button class="btn-sm btn-del" data-action="excluir" data-tipo="' + a._tipo + '" data-id="' + esc(a.id) + '">Excluir</button></div></div>').join("");
+}
+function diffHtml(l) {
+  const a = l.antes || {}, d = l.depois || {};
+  const campos = Object.keys(d).filter(k => !["criadoEm", "criadoPorUid", "checkoutPorUid", "canceladoPorUid", "grupoRecorrencia"].includes(k));
+  if (!campos.length && !Object.keys(a).length) return "";
+  let linhas;
+  if (l.acao === "editar") linhas = campos.filter(k => String(a[k] ?? "") !== String(d[k] ?? "")).map(k => "<strong>" + esc(k) + ":</strong> " + esc(a[k] ?? "—") + " → " + esc(d[k] ?? "—"));
+  else if (Object.keys(d).length) linhas = campos.map(k => "<strong>" + esc(k) + ":</strong> " + esc(typeof d[k] === "object" && d[k] !== null ? fmtTs(d[k]) : d[k]));
+  else linhas = Object.keys(a).filter(k => !k.endsWith("Uid")).map(k => "<strong>" + esc(k) + ":</strong> " + esc(typeof a[k] === "object" && a[k] !== null ? fmtTs(a[k]) : a[k]));
+  if (!linhas.length) return "";
+  return "<details><summary>Detalhes</summary><div class=\"log-diff\">" + linhas.join("<br>") + "</div></details>";
+}
+function htmlLogs(p) {
+  const f = filtroLog;
+  const pessoasSet = [...new Set(logs.map(l => l.por).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const filtrados = logs.filter(l => {
+    const d = tsToDate(l.em); if (d && !noPeriodo(ymd(d), p)) return false;
+    if (f.tipo !== "todos" && l.tipo !== f.tipo) return false;
+    if (f.acao !== "todas" && l.acao !== f.acao) return false;
+    if (f.pessoa && l.por !== f.pessoa) return false;
+    return true;
+  });
+  const sel = (id, opts, val) => '<select id="' + id + '">' + opts.map(([v, t]) => '<option value="' + esc(v) + '"' + (v === val ? " selected" : "") + ">" + esc(t) + "</option>").join("") + "</select>";
+  const filtros = '<div class="filtro-bar">' +
+    sel("log-tipo", [["todos", "Todos os tipos"], ["sala", "Sala"], ["uno", "Uno"], ["sistema", "Sistema"]], f.tipo) +
+    sel("log-acao", [["todas", "Todas as ações"], ...Object.entries(ACOES)], f.acao) +
+    sel("log-pessoa", [["", "Todas as pessoas"], ...pessoasSet.map(n => [n, n])], f.pessoa) +
+    '<span class="hint">' + filtrados.length + " registro(s)</span></div>";
+  const lista = filtrados.slice(0, f.qtd).map(l =>
+    '<div class="log-card ' + esc(l.acao) + '"><div class="log-title">' + (TIPOS[l.tipo] || "") + " · " + esc(ACOES[l.acao] || l.acao) + " — " + esc(l.por) + "</div>" +
+    '<div class="log-meta"><span>🕐 ' + esc(fmtTs(l.em)) + "</span>" + (l.resumo ? "<span>📄 " + esc(l.resumo) + "</span>" : "") + (l.motivo ? '<span>💬 "' + esc(l.motivo) + '"</span>' : "") + "</div>" + diffHtml(l) + "</div>").join("");
+  const mais = filtrados.length > f.qtd ? '<button class="btn-sm btn-edit" data-action="logs-mais" style="margin-top:6px">Mostrar mais</button>' : "";
+  const legado = logsLegado.length ? '<details style="margin-top:1.5rem"><summary class="section-label" style="cursor:pointer">Histórico de remoções antes do 2.0 (' + logsLegado.length + ")</summary><div style=\"margin-top:10px\">" +
+    logsLegado.map(l => '<div class="log-card remover"><div class="log-title">' + (l.tipo === "uno" ? "🚗 Uno" : "🏢 Sala") + " · Removido por " + esc(l.removidoPor) + '</div><div class="log-meta"><span>📅 ' + esc(l.dataAg) + " às " + esc(l.horaAg) + "</span><span>👤 " + esc(l.respAg) + "</span><span>🕐 " + esc(l.removidoEmFmt) + "</span>" + (l.motivoAg ? "<span>📝 " + esc(l.motivoAg) + "</span>" : "") + "</div></div>").join("") + "</div></details>" : "";
+  return filtros + (lista || '<div class="empty-list">Nenhum log com esses filtros.</div>') + mais + legado;
+}
+function tipoAparelho(ua) {
+  ua = String(ua || "");
+  const so = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : "Outro";
+  const nav = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "";
+  return so + (nav ? " · " + nav : "");
+}
+function htmlPessoas() {
+  const nomes = colaboradores();
+  const porNome = {}; dispositivos.forEach(d => { (porNome[d.nome] = porNome[d.nome] || []).push(d); });
+  const disp = dispositivos.slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR") || ((tsToDate(a.criadoEm) || 0) - (tsToDate(b.criadoEm) || 0)));
+  return '<div class="adm-bloco"><div class="section-label">👥 Colaboradores (' + nomes.length + ")</div>" +
+      (!cfgColab ? '<div class="info-box warn" style="margin-top:12px">A lista ainda não foi gravada no banco. Vá em <strong>Configuração</strong> e clique em "Criar lista inicial".</div>' : "") +
+      '<div class="chips" style="margin-top:12px">' + nomes.map(n => '<span class="chip">' + esc(n) + (cfgColab ? '<button title="Remover da lista" data-action="colab-rem" data-nome="' + esc(n) + '">✕</button>' : "") + "</span>").join("") + "</div>" +
+      (cfgColab ? '<div style="display:flex;gap:8px;margin-top:12px;max-width:420px"><input type="text" id="colab-novo" placeholder="Nome completo do novo colaborador" maxlength="80"><button class="btn-sm btn-ok" data-action="colab-add">Adicionar</button></div>' : "") +
+    "</div>" +
+    '<div class="adm-bloco"><div class="section-label">📱 Aparelhos vinculados (' + disp.length + ")</div>" +
+      '<p class="hint" style="margin:8px 0">Cada aparelho fica vinculado ao nome escolhido no primeiro uso. "Compartilhado" faz o aparelho perguntar o nome a cada sessão (ex.: PC da recepção). "Desvincular" faz o aparelho pedir o nome de novo.</p>' +
+      (disp.length ? '<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Pessoa</th><th>Aparelho</th><th>Vinculado em</th><th>Tipo</th><th></th></tr></thead><tbody>' +
+        disp.map(d => "<tr><td>" + esc(d.nome) + ((porNome[d.nome] || []).length > 1 ? ' <span class="tag tag-warn">' + porNome[d.nome].length + " aparelhos</span>" : "") + (!oficialEstrito(d.nome) ? ' <span class="tag tag-warn">fora da lista</span>' : "") + "</td>" +
+          "<td>" + esc(tipoAparelho(d.agente)) + '<div class="hint" style="font-size:10px">ID ' + esc(String(d.id).slice(0, 8)) + "…</div></td>" +
+          "<td>" + esc(fmtTs(d.criadoEm)) + "</td>" +
+          '<td><button class="btn-sm ' + (d.compartilhado ? "btn-ok" : "btn-edit") + '" data-action="disp-comp" data-id="' + esc(d.id) + '">' + (d.compartilhado ? "Compartilhado ✓" : "Pessoal") + "</button></td>" +
+          '<td><button class="btn-sm btn-del" data-action="disp-rem" data-id="' + esc(d.id) + '">Desvincular</button></td></tr>').join("") + "</tbody></table></div>"
+        : '<div class="empty-list">Nenhum aparelho vinculado ainda.</div>') +
+    "</div>";
+}
+function htmlConfig() {
+  const maxHist = unos.reduce((m, a) => Math.max(m, parseInt(a.kmChegada || 0)), 0);
+  return '<div class="adm-bloco"><div class="section-label">⚙️ Configuração do sistema</div>' +
+    '<div class="form-card" style="margin-top:12px">' +
+      "<h3 style=\"font-size:15px;margin-bottom:6px\">Lista de colaboradores</h3>" +
+      (cfgColab ? '<p class="hint">✓ Gravada no banco com ' + (cfgColab.nomes || []).length + " nomes. Edite na aba Pessoas e aparelhos.</p>"
+        : '<p class="hint" style="margin-bottom:10px">Ainda não gravada. Sem ela, ninguém consegue se identificar nem agendar.</p><button class="btn-sm btn-ok" data-action="cfg-colab">Criar lista inicial (' + COLAB_PADRAO.length + " nomes)</button>") +
+    "</div>" +
+    '<div class="form-card">' +
+      "<h3 style=\"font-size:15px;margin-bottom:6px\">Km atual do Uno</h3>" +
+      (cfgFrota ? '<p class="hint" style="margin-bottom:10px">Referência atual: <strong>' + fmtKm(cfgFrota.ultimaKm) + " km</strong> · atualizada por " + esc(cfgFrota.atualizadoPor || "—") + " em " + esc(fmtTs(cfgFrota.atualizadoEm)) + "</p>"
+        : '<p class="hint" style="margin-bottom:10px">Ainda não configurada. Sem ela, o checkout fica travado. Maior km de chegada no histórico: <strong>' + fmtKm(maxHist) + " km</strong>.</p>") +
+      '<div style="display:flex;gap:8px;max-width:420px"><input type="number" id="cfg-km" value="' + (cfgFrota ? cfgFrota.ultimaKm : maxHist) + '" min="0"><button class="btn-sm btn-ok" data-action="cfg-km">' + (cfgFrota ? "Ajustar km" : "Salvar km inicial") + "</button></div>" +
+      '<p class="hint" style="margin-top:6px">Use para acertar a km se o painel do carro não bater com o sistema (ex.: alguém usou sem agendar).</p>' +
+    "</div>" +
+    '<div class="form-card"><h3 style="font-size:15px;margin-bottom:6px">Sobre</h3><p class="hint">Versão ' + VERSAO + " · Data de corte da fila de checkout: <strong>" + fmtData(CORTE) + "</strong> · Usos sem checkout antes do corte: " + pendentesPre20().length + " · App Check: " + (RECAPTCHA_SITE_KEY ? "ativado" : "desligado (ver guia)") + "</p></div>" +
+    "</div>";
+}
+
+// ---------- ações admin ----------
+async function salvarColaboradores(nomes, resumo) {
+  const b = writeBatch(db);
+  const lista = [...new Set(nomes)].sort((a, c) => a.localeCompare(c, "pt-BR"));
+  b.set(doc(db, "config", "colaboradores"), { nomes: lista, atualizadoEm: serverTimestamp(), atualizadoPor: adminNome });
+  novoLog(b, { acao: "config", tipo: "sistema", docId: "colaboradores", resumo, antes: cfgColab ? { nomes: cfgColab.nomes } : null, depois: { nomes: lista } }, adminNome);
+  await b.commit();
+}
+async function acaoAdmin(action, el) {
+  if (!ehAdmin) return;
+  try {
+    if (action === "cfg-colab") { await salvarColaboradores(COLAB_PADRAO, "Lista inicial de colaboradores criada"); }
+    else if (action === "colab-add") {
+      const v = $("colab-novo").value.trim().replace(/\s+/g, " ");
+      if (v.split(" ").length < 2) { aviso("Nome incompleto", "Informe nome e sobrenome."); return; }
+      if (oficialEstrito(v)) { aviso("Já existe", "Esse nome já está na lista."); return; }
+      await salvarColaboradores([...colaboradores(), v], "Adicionou " + v + " à lista");
+    }
+    else if (action === "colab-rem") {
+      const n = el.dataset.nome;
+      const r = await confirmar({ titulo: "Remover colaborador", msg: "Remover " + n + " da lista? Os registros antigos continuam no histórico, mas a pessoa não poderá mais agendar.", botao: "Remover" });
+      if (!r.ok) return;
+      await salvarColaboradores(colaboradores().filter(x => x !== n), "Removeu " + n + " da lista");
+    }
+    else if (action === "cfg-km") {
+      const km = parseInt($("cfg-km").value);
+      if (!Number.isInteger(km) || km <= 0) { aviso("Km inválida", "Informe a km atual do painel do carro."); return; }
+      const r = await confirmar({ titulo: "Km atual do Uno", msg: "Definir a km atual do Uno como " + fmtKm(km) + " km? O próximo checkout vai partir desse valor.", botao: "Confirmar", perigo: false, motivo: !!cfgFrota, motivoLabel: "Motivo do ajuste", motivoObrig: !!cfgFrota });
+      if (!r.ok) return;
+      const b = writeBatch(db);
+      b.set(doc(db, "config", "frota"), { ultimaKm: km, ultimoCheckoutId: "ajuste-admin", atualizadoEm: serverTimestamp(), atualizadoPor: adminNome });
+      novoLog(b, { acao: "config", tipo: "uno", docId: "frota", resumo: "Km atual do Uno definida como " + fmtKm(km) + " km", antes: cfgFrota ? { ultimaKm: cfgFrota.ultimaKm } : null, depois: { ultimaKm: km }, motivo: r.motivo }, adminNome);
+      await b.commit();
+    }
+    else if (action === "disp-comp") {
+      const d = dispositivos.find(x => x.id === el.dataset.id); if (!d) return;
+      const b = writeBatch(db);
+      b.update(doc(db, "dispositivos", d.id), { compartilhado: !d.compartilhado });
+      novoLog(b, { acao: "config", tipo: "sistema", docId: d.id, resumo: "Aparelho de " + d.nome + " marcado como " + (!d.compartilhado ? "compartilhado" : "pessoal") }, adminNome);
+      await b.commit();
+    }
+    else if (action === "disp-rem") {
+      const d = dispositivos.find(x => x.id === el.dataset.id); if (!d) return;
+      const r = await confirmar({ titulo: "Desvincular aparelho", msg: "Desvincular o aparelho (" + tipoAparelho(d.agente) + ") de " + d.nome + "? Na próxima vez ele vai pedir o nome de novo.", botao: "Desvincular", motivo: true });
+      if (!r.ok) return;
+      const b = writeBatch(db);
+      b.delete(doc(db, "dispositivos", d.id));
+      novoLog(b, { acao: "desvincular", tipo: "sistema", docId: d.id, resumo: "Aparelho desvinculado de " + d.nome, antes: semId(d), motivo: r.motivo }, adminNome);
+      await b.commit();
+    }
+    else if (action === "restaurar" || action === "excluir") {
+      const tipo = el.dataset.tipo, id = el.dataset.id;
+      const a = (tipo === "sala" ? salas : unos).find(x => x.id === id); if (!a) return;
+      const resumo = tipo === "sala" ? resumoSala(a) : resumoUno(a);
+      if (action === "restaurar") {
+        const conflito = tipo === "sala" ? temConflito(a.data, a.hora, a.duracao, a.id) : (!a.naoutilizado && unoTemConflito(a.data, a.saida, a.retorno, a.id));
+        if (conflito) { aviso("Não é possível restaurar", "Já existe outro agendamento ativo nesse horário. Remova ou ajuste o outro antes de restaurar."); return; }
+        const b = writeBatch(db);
+        b.update(doc(db, tipo === "sala" ? "salas" : "uno", id), { removido: false, restauradoPor: adminNome, restauradoEm: serverTimestamp() });
+        novoLog(b, { acao: "restaurar", tipo, docId: id, resumo, antes: semId(a) }, adminNome);
+        await b.commit();
+      } else {
+        const r = await confirmar({ titulo: "Excluir definitivamente", msg: "Excluir de vez: " + resumo + "? Esta ação não pode ser desfeita (uma cópia fica no log).", botao: "Excluir", motivo: true });
+        if (!r.ok) return;
+        const b = writeBatch(db);
+        b.delete(doc(db, tipo === "sala" ? "salas" : "uno", id));
+        novoLog(b, { acao: "excluir", tipo, docId: id, resumo, antes: semId(a), motivo: r.motivo }, adminNome);
+        await b.commit();
+      }
+    }
+  } catch (e) { erroGravar(e); }
+}
+function abrirKm(id) {
+  const a = unos.find(x => x.id === id); if (!a) return;
+  corrigindoKmId = id;
+  $("km-desc").textContent = resumoUno(a);
+  $("km-saida").value = a.kmSaida || ""; $("km-chegada").value = a.kmChegada || ""; $("km-motivo").value = "";
+  abrirModal("modal-km");
+}
+async function salvarKmAdmin() {
+  const a = unos.find(x => x.id === corrigindoKmId); if (!a || !ehAdmin) return;
+  const s = parseInt($("km-saida").value), c = parseInt($("km-chegada").value), motivo = $("km-motivo").value.trim();
+  if (!Number.isInteger(s) || !Number.isInteger(c) || s <= 0 || c <= s) { aviso("Km inválida", "A km de chegada deve ser maior que a de saída."); return; }
+  if (!motivo) { aviso("Motivo obrigatório", "Informe o motivo da correção."); return; }
+  const dados = { kmSaida: s, kmChegada: c, kmPercorrida: c - s, checkoutEm: a.checkoutEm || new Date().toISOString(), checkoutPor: a.checkoutPor || adminNome, checkoutPorUid: a.checkoutPorUid || usuario.uid, kmCorrigidoPor: adminNome, kmCorrigidoEm: fmtAgora() };
+  if (a.naoutilizado) dados.naoutilizado = false;
+  try {
+    const b = writeBatch(db);
+    b.update(doc(db, "uno", a.id), dados);
+    const ehUltimo = cfgFrota && (cfgFrota.ultimoCheckoutId === a.id || (a.data >= CORTE && c > cfgFrota.ultimaKm));
+    if (ehUltimo) b.set(doc(db, "config", "frota"), { ultimaKm: c, ultimoCheckoutId: a.id, atualizadoEm: serverTimestamp(), atualizadoPor: adminNome });
+    novoLog(b, { acao: "corrigir_km", tipo: "uno", docId: a.id, resumo: resumoUno(a), antes: semId(a), depois: { kmSaida: s, kmChegada: c, kmPercorrida: c - s }, motivo }, adminNome);
+    await b.commit(); fecharModal("modal-km");
+  } catch (e) { erroGravar(e); }
+}
+
+// ---------- exportações ----------
+function dadosExport() {
+  const p = periodo();
+  return { p, sala: salasAtivas().filter(a => noPeriodo(a.data, p)), uno: unosAtivos().filter(a => noPeriodo(a.data, p)) };
+}
+function exportarWpp() {
+  const { p, sala, uno } = dadosExport();
+  const soProximos = p.fim >= hoje();
+  const ls = soProximos ? sala.filter(a => !isPast(a)) : sala;
+  const lu = (soProximos ? uno.filter(a => !unoIsPast(a)) : uno).filter(a => !a.naoutilizado);
+  if (!ls.length && !lu.length) { aviso("Sem dados", "Nenhum agendamento " + (soProximos ? "futuro " : "") + "no período selecionado."); return; }
+  const NL = "\n";
+  let t = "📅 *Agenda Pelanda — " + fmtData(p.ini) + " a " + fmtData(p.fim) + "*" + (soProximos ? " (próximos)" : "") + NL + NL;
+  if (ls.length) {
+    t += "🏢 *SALA DE REUNIÃO*" + NL; let dia = "";
+    ls.forEach(a => { if (a.data !== dia) { dia = a.data; t += NL + "*" + nomeDia(a.data) + ", " + fmtData(a.data) + "*" + NL; } t += "• " + a.hora + "-" + fimHora(a.hora, a.duracao) + " — " + a.resp + (a.part ? " (" + a.part + ")" : "") + (a.motivo ? NL + "  " + a.motivo : "") + NL; });
+  }
+  if (lu.length) {
+    t += NL + "🚗 *UNO*" + NL; let dia = "";
+    lu.forEach(a => { if (a.data !== dia) { dia = a.data; t += NL + "*" + nomeDia(a.data) + ", " + fmtData(a.data) + "*" + NL; } t += "• " + a.saida + "-" + a.retorno + " — " + a.resp + (a.motivo ? " | " + a.motivo : "") + (a.kmPercorrida ? " | " + a.kmPercorrida + " km" : "") + NL; });
+  }
+  const fallback = () => { $("texto-copia").value = t; abrirModal("modal-texto"); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => aviso("Copiado!", "Cole no WhatsApp."), fallback);
+  else fallback();
+}
+function exportarPDF() {
+  const { p, sala, uno } = dadosExport();
+  if (!sala.length && !uno.length) { aviso("Sem dados", "Nenhum registro no período selecionado."); return; }
+  const minS = sala.filter(isPast).reduce((s, a) => s + parseInt(a.duracao || 0), 0);
+  const comKm = uno.filter(a => a.kmChegada), km = comKm.reduce((s, a) => s + parseInt(a.kmPercorrida || 0), 0);
+  const st = (u) => u.kmChegada ? fmtKm(u.kmPercorrida) + " km" : u.naoutilizado ? "Não utilizado" : (u.data < CORTE && unoIsPast(u)) ? "Sem checkout (pré-2.0)" : unoIsPast(u) ? "Aguardando checkout" : "Agendado";
+  const html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório Agenda Pelanda</title><style>' +
+    "body{font-family:Arial,sans-serif;padding:2rem;color:#1a1a1a}h1{font-size:20px;margin-bottom:4px;color:#3a3a3a}h2{font-size:15px;margin:1.5rem 0 .75rem;color:#3a3a3a;border-bottom:2px solid #cc0000;padding-bottom:4px}" +
+    ".sub{color:#666;font-size:13px;margin-bottom:1.5rem}.stats{display:flex;gap:16px;margin-bottom:1rem;flex-wrap:wrap}.stat{background:#fff0f0;border-top:3px solid #cc0000;border-radius:8px;padding:10px 16px}.stat-v{font-size:20px;font-weight:700;color:#cc0000}.stat-l{font-size:11px;color:#666;text-transform:uppercase}" +
+    "table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:1.5rem}th{background:#3a3a3a;color:#fff;padding:7px 10px;text-align:left;font-size:10px;text-transform:uppercase}td{padding:7px 10px;border-bottom:1px solid #e0e0e0}tr:nth-child(even) td{background:#f8f8f8}" +
+    "</style></head><body><h1>Relatório — Agenda Pelanda</h1><div class=\"sub\">Período: " + fmtData(p.ini) + " a " + fmtData(p.fim) + " &nbsp;|&nbsp; Gerado em " + esc(fmtAgora()) + " por " + esc(adminNome) + "</div>" +
+    "<h2>🏢 Sala de Reunião</h2><div class=\"stats\"><div class=\"stat\"><div class=\"stat-v\">" + sala.length + "</div><div class=\"stat-l\">Reuniões</div></div><div class=\"stat\"><div class=\"stat-v\">" + fmtHoras(minS) + "</div><div class=\"stat-l\">Horas realizadas</div></div></div>" +
+    (sala.length ? "<table><thead><tr><th>Data</th><th>Horário</th><th>Responsável</th><th>Participantes</th><th>Motivo</th></tr></thead><tbody>" + sala.map(a => "<tr><td>" + fmtData(a.data) + " (" + nomeDia(a.data) + ")</td><td>" + esc(a.hora) + "–" + esc(fimHora(a.hora, a.duracao)) + "</td><td>" + esc(nomeExib(a.resp)) + "</td><td>" + esc(a.part || "—") + "</td><td>" + esc(a.motivo || "—") + "</td></tr>").join("") + "</tbody></table>" : "<p style=\"color:#999;font-size:13px\">Nenhum agendamento no período.</p>") +
+    "<h2>🚗 Uno</h2><div class=\"stats\"><div class=\"stat\"><div class=\"stat-v\">" + comKm.length + "</div><div class=\"stat-l\">Usos com km</div></div><div class=\"stat\"><div class=\"stat-v\">" + fmtKm(km) + " km</div><div class=\"stat-l\">Km total</div></div><div class=\"stat\"><div class=\"stat-v\">" + fmtKm(comKm.length ? Math.round(km / comKm.length) : 0) + " km</div><div class=\"stat-l\">Média por uso</div></div></div>" +
+    (uno.length ? "<table><thead><tr><th>Data</th><th>Saída</th><th>Retorno</th><th>Responsável</th><th>Destino/Motivo</th><th>Km / situação</th></tr></thead><tbody>" + uno.map(a => "<tr><td>" + fmtData(a.data) + " (" + nomeDia(a.data) + ")</td><td>" + esc(a.saida) + "</td><td>" + esc(a.retorno) + "</td><td>" + esc(nomeExib(a.resp)) + "</td><td>" + esc(a.motivo || "—") + "</td><td>" + esc(st(a)) + "</td></tr>").join("") + "</tbody></table>" : "<p style=\"color:#999;font-size:13px\">Nenhum uso no período.</p>") +
+    "</body></html>";
+  const w = window.open("", "_blank");
+  if (!w) { aviso("Pop-up bloqueado", "O navegador bloqueou a janela do relatório. Permita pop-ups para este site e tente de novo."); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500);
+}
+function exportarCSV() {
+  const { p, sala, uno } = dadosExport();
+  if (!sala.length && !uno.length) { aviso("Sem dados", "Nenhum registro no período selecionado."); return; }
+  const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const linhas = [["Tipo", "Data", "Dia", "Início/Saída", "Fim/Retorno", "Responsável", "Participantes", "Motivo", "Km saída", "Km chegada", "Km rodados", "Situação", "Agendado por", "Checkout por"].map(q).join(";")];
+  sala.forEach(a => linhas.push(["Sala", fmtData(a.data), nomeDia(a.data), a.hora, fimHora(a.hora, a.duracao), nomeExib(a.resp), a.part || "", a.motivo || "", "", "", "", isPast(a) ? "Realizada" : "Agendada", a.criadoPor || "", ""].map(q).join(";")));
+  uno.forEach(a => linhas.push(["Uno", fmtData(a.data), nomeDia(a.data), a.saida, a.retorno, nomeExib(a.resp), "", a.motivo || "", a.kmSaida || "", a.kmChegada || "", a.kmPercorrida || "", a.kmChegada ? "Finalizado" : a.naoutilizado ? "Não utilizado" : unoIsPast(a) ? (a.data < CORTE ? "Sem checkout (pré-2.0)" : "Aguardando checkout") : "Agendado", a.criadoPor || "", a.checkoutPor || ""].map(q).join(";")));
+  const blob = new Blob(["﻿" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = "agenda-pelanda_" + p.ini + "_a_" + p.fim + ".csv";
+  document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// ============================================================
+// AUTENTICAÇÃO E LISTENERS
+// ============================================================
+function iniciarListenersBase() {
+  if (listenersBase) return; listenersBase = true;
+  const erro = e => console.error("listener", e);
+  onSnapshot(query(colSalas, orderBy("data"), orderBy("hora")), s => { salas = s.docs.map(d => ({ id: d.id, ...d.data() })); renderSalaTudo(); if (ehAdmin) renderAdmin(); }, erro);
+  onSnapshot(query(colUno, orderBy("data"), orderBy("saida")), s => { unos = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUnoTudo(); if (ehAdmin) renderAdmin(); }, erro);
+  onSnapshot(doc(db, "config", "colaboradores"), s => { cfgColab = s.exists() ? s.data() : null; preencherDatalist(); if (ehAdmin) renderAdmin(); }, erro);
+  onSnapshot(doc(db, "config", "frota"), s => { cfgFrota = s.exists() ? s.data() : null; cfgFrotaCarregada = true; renderUnoCheckout(); if (ehAdmin) renderAdmin(); }, e => { erro(e); cfgFrotaCarregada = true; renderUnoCheckout(); });
+}
+function iniciarListenersAdmin() {
+  pararListenersAdmin();
+  const erro = e => console.error("admin listener", e);
+  unsubsAdmin.push(onSnapshot(query(colLogs, orderBy("em", "desc"), limit(1000)), s => { logs = s.docs.map(d => ({ id: d.id, ...d.data() })); if (admTab === "logs") renderAdmin(); }, erro));
+  unsubsAdmin.push(onSnapshot(query(collection(db, "logs_remocao"), orderBy("removidoEm", "desc")), s => { logsLegado = s.docs.map(d => ({ id: d.id, ...d.data() })); if (admTab === "logs") renderAdmin(); }, erro));
+  unsubsAdmin.push(onSnapshot(collection(db, "dispositivos"), s => { dispositivos = s.docs.map(d => ({ id: d.id, ...d.data() })); if (admTab === "pessoas") renderAdmin(); }, erro));
+}
+function pararListenersAdmin() { unsubsAdmin.forEach(u => { try { u(); } catch (e) {} }); unsubsAdmin = []; logs = []; logsLegado = []; dispositivos = []; }
+function atualizarUiAdmin() {
+  $("admin-login").style.display = ehAdmin ? "none" : "block";
+  $("admin-painel").style.display = ehAdmin ? "block" : "none";
+  $("nav-admin").textContent = ehAdmin ? "Admin ✓" : "Admin";
+  if (ehAdmin) { $("admin-email-label").textContent = "Logado como " + adminNome + " (" + (usuario.email || "") + ")"; renderAdmin(); }
+}
+onAuthStateChanged(auth, async u => {
+  if (!u) {
+    usuario = null; ehAdmin = false; atualizarBarraUsuario();
+    try { await signInAnonymously(auth); }
+    catch (e) { console.error(e); $("usuario-txt").textContent = "⚠️ Sem conexão com o servidor. Recarregue a página."; }
+    return;
+  }
+  usuario = u;
+  if (u.isAnonymous) {
+    ehAdmin = false; adminNome = ""; pararListenersAdmin();
+    iniciarListenersBase(); atualizarUiAdmin(); renderTudo();
+    await carregarDispositivo();
+  } else {
+    let ok = false;
+    try { const s = await getDoc(doc(db, "admins", u.uid)); if (s.exists()) { ok = true; adminNome = s.data().nome || u.email; } } catch (e) { console.error(e); }
+    if (!ok) { ehAdmin = false; await signOut(auth); aviso("Sem permissão", "Esta conta não está autorizada como administradora."); return; }
+    ehAdmin = true; dispCarregado = true;
+    iniciarListenersBase(); iniciarListenersAdmin(); atualizarUiAdmin(); atualizarBarraUsuario(); preencherRespPadrao(true); renderTudo();
+  }
+});
+async function fazerLogin() {
+  const email = $("login-email").value.trim(), senha = $("login-senha").value, err = $("login-error");
+  err.style.display = "none";
+  try { await signInWithEmailAndPassword(auth, email, senha); $("login-senha").value = ""; }
+  catch (e) { err.textContent = "E-mail ou senha incorretos."; err.style.display = "block"; }
+}
+async function fazerLogout() { pararListenersAdmin(); ehAdmin = false; adminNome = ""; await signOut(auth); }
+
+// ============================================================
+// RENDER GERAL, NAVEGAÇÃO E EVENTOS
+// ============================================================
+function renderSalaTudo() { renderMural(); renderGerenciar(); atualizarTimeline(); }
+function renderUnoTudo() { renderUnoMural(); renderUnoStatus(); renderUnoCheckout(); }
+function renderTudo() { renderSalaTudo(); renderUnoTudo(); if (ehAdmin) renderAdmin(); }
+function showPage(p) {
+  document.querySelectorAll(".page").forEach(el => el.classList.toggle("active", el.id === "page-" + p));
+  document.querySelectorAll(".nav-tab").forEach(el => el.classList.toggle("active", el.dataset.page === p));
+  if (p === "sala") setSalaTab("mural");
+  if (p === "uno") setUnoTab("mural");
+  if (p === "admin" && ehAdmin) renderAdmin();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  const nav = t.closest("[data-page]"); if (nav) { showPage(nav.dataset.page); return; }
+  const st = t.closest("[data-sala-tab]"); if (st) { setSalaTab(st.dataset.salaTab); return; }
+  const ut = t.closest("[data-uno-tab]"); if (ut) { setUnoTab(ut.dataset.unoTab); return; }
+  const gt = t.closest("[data-ger-tab]"); if (gt) { gerTab = gt.dataset.gerTab; document.querySelectorAll("#ger-tabs .ger-tab").forEach(b => b.classList.toggle("active", b === gt)); renderGerenciar(); return; }
+  const at = t.closest("[data-adm-tab]"); if (at) { setAdmTab(at.dataset.admTab); return; }
+  const fc = t.closest("[data-fechar]"); if (fc) { fecharModal(fc.dataset.fechar); return; }
+  const hr = t.closest("[data-hora]"); if (hr && (hr.closest("#timeline-bar") || hr.closest("#slots-livres"))) { $("f-hora").value = hr.dataset.hora; atualizarTimeline(); return; }
+  const ac = t.closest("[data-action]"); if (!ac) return;
+  const id = ac.dataset.id, a = ac.dataset.action;
+  if (a === "editar-sala") abrirEditar(id);
+  else if (a === "remover-sala") removerSala(id);
+  else if (a === "editar-uno") abrirEditarUno(id);
+  else if (a === "remover-uno") removerUno(id);
+  else if (a === "km-uno") abrirKm(id);
+  else if (a === "nao-uno") marcarNaoUtilizado(id, false);
+  else if (a === "exp-wpp") exportarWpp();
+  else if (a === "exp-pdf") exportarPDF();
+  else if (a === "exp-csv") exportarCSV();
+  else if (a === "logs-mais") { filtroLog.qtd += 100; renderAdmin(); }
+  else acaoAdmin(a, ac);
+});
+document.addEventListener("change", e => {
+  const id = e.target.id;
+  if (id === "log-tipo") { filtroLog.tipo = e.target.value; filtroLog.qtd = 100; renderAdmin(); }
+  else if (id === "log-acao") { filtroLog.acao = e.target.value; filtroLog.qtd = 100; renderAdmin(); }
+  else if (id === "log-pessoa") { filtroLog.pessoa = e.target.value; filtroLog.qtd = 100; renderAdmin(); }
+  else if (id === "adm-ini" || id === "adm-fim") renderAdmin();
+});
+
+$("btn-agendar").addEventListener("click", agendar);
+$("btn-agendar-uno").addEventListener("click", agendarUno);
+$("btn-salvar-edicao").addEventListener("click", salvarEdicao);
+$("btn-salvar-edicao-uno").addEventListener("click", salvarEdicaoUno);
+$("btn-salvar-km").addEventListener("click", salvarKmAdmin);
+$("ck-salvar").addEventListener("click", salvarCheckout);
+$("ck-nao").addEventListener("click", () => { if (ckFormId) marcarNaoUtilizado(ckFormId, true); });
+$("ck-saida").addEventListener("input", calcularKm);
+$("ck-chegada").addEventListener("input", calcularKm);
+["f-data", "f-hora", "f-duracao"].forEach(id => $(id).addEventListener("change", atualizarTimeline));
+$("f-data").addEventListener("change", function () { this.style.borderColor = this.value && isFDS(this.value) ? "var(--accent)" : ""; });
+$("f-recorrencia").addEventListener("change", e => { $("f-recorrencia-ate-wrap").style.display = e.target.value === "nenhuma" ? "none" : "flex"; });
+["u-retorno"].forEach(id => $(id).addEventListener("change", verificarUno));
+$("btn-login").addEventListener("click", fazerLogin);
+$("login-senha").addEventListener("keydown", e => { if (e.key === "Enter") fazerLogin(); });
+$("btn-logout").addEventListener("click", fazerLogout);
+$("adm-mes").addEventListener("click", () => { const p = mesAtualPeriodo(); $("adm-ini").value = p.ini; $("adm-fim").value = p.fim; renderAdmin(); });
+$("id-ok").addEventListener("click", confirmarIdent);
+$("id-nome").addEventListener("keydown", e => { if (e.key === "Enter") confirmarIdent(); });
+$("id-fechar").addEventListener("click", () => fecharIdent(null));
+$("cf-ok").addEventListener("click", () => fecharConfirm(true));
+$("cf-cancel").addEventListener("click", () => fecharConfirm(false));
+$("cf-x").addEventListener("click", () => fecharConfirm(false));
+$("usuario-btn").addEventListener("click", () => {
+  if ($("usuario-btn").dataset.modo === "ident") abrirIdent();
+  else aviso("Aparelho vinculado", "Este aparelho está vinculado a " + (meuDisp ? meuDisp.nome : "?") + ". Se não for você, peça a um Admin (Winicius ou Rhubyanara) para desvincular o aparelho na aba Admin → Pessoas e aparelhos.");
+});
+
+// PWA
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; $("banner-instalar").style.display = "flex"; });
+$("btn-instalar").addEventListener("click", async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $("banner-instalar").style.display = "none"; });
+$("btn-instalar-nao").addEventListener("click", () => { $("banner-instalar").style.display = "none"; });
+window.addEventListener("appinstalled", () => { $("banner-instalar").style.display = "none"; });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// INICIALIZAÇÃO
+function proximoDiaUtil() { const d = new Date(); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return ymd(d); }
+$("f-data").min = hoje(); $("f-data").value = proximoDiaUtil();
+$("u-data").min = hoje(); $("u-data").value = proximoDiaUtil();
+{ const p = mesAtualPeriodo(); $("adm-ini").value = p.ini; $("adm-fim").value = p.fim; }
+preencherDatalist();
+setInterval(() => { $("f-data").min = hoje(); $("u-data").min = hoje(); renderMural(); renderUnoTudo(); }, 60000);
+
+</script>
+</body>
+</html>
